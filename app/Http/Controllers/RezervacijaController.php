@@ -12,6 +12,7 @@ use App\Mail\NewOrderMail;
 use Inertia\Inertia;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 
 class RezervacijaController extends Controller
@@ -25,6 +26,7 @@ class RezervacijaController extends Controller
                 ->orderByDesc('termin')
                 ->get(),
             'statusi' => Status::all(['id', 'naziv_statusa']),
+            'danas' => now()->toDateString(),
             'title' => 'Rezervacije',
         ]);
     }
@@ -40,33 +42,39 @@ class RezervacijaController extends Controller
 
         $dnevnaPoId = $dnevnaPonuda?->jelos->keyBy('id') ?? collect();
 
-        $rezervacija = Rezervacija::create([
-            'datum' => now()->toDateString(),
-            'termin' => $validated['termin'],
-            'adresa' => $validated['adresa'],
-            'napomena' => $validated['napomena'] ?? null,
-            'user_id' => auth()->id(),
-            'status_id' => Status::where('naziv_statusa', 'Evidentirana')->value('id'),
-        ]);
+        // Ako bilo koja stavka ne prođe, ne sme da ostane nepotpuna porudžbina.
+        $rezervacija = DB::transaction(function () use ($validated, $dnevnaPoId) {
+            $rezervacija = Rezervacija::create([
+                'datum' => now()->toDateString(),
+                'termin' => $validated['termin'],
+                'adresa' => $validated['adresa'],
+                'napomena' => $validated['napomena'] ?? null,
+                'user_id' => auth()->id(),
+                'status_id' => Status::where('naziv_statusa', 'Evidentirana')->value('id'),
+            ]);
 
-        foreach ($validated['stavke'] as $stavka) {
-            $jelo = Jelo::findOrFail($stavka['jelo_id']);
-            $override = $dnevnaPoId->get($jelo->id);
+            foreach ($validated['stavke'] as $stavka) {
+                $jelo = Jelo::findOrFail($stavka['jelo_id']);
+                $override = $dnevnaPoId->get($jelo->id);
 
-            if ($override) {
-                $cena = $override->pivot->cena;
-            } elseif ($jelo->stalna_ponuda) {
-                $cena = $jelo->cena;
-            } else {
-                abort(422, "{$jelo->naziv_jela} nije dostupno danas.");
+                if ($override) {
+                    $cena = $override->pivot->cena;
+                } elseif ($jelo->stalna_ponuda) {
+                    $cena = $jelo->cena;
+                } else {
+                    abort(422, "{$jelo->naziv_jela} nije dostupno danas.");
+                }
+
+                $rezervacija->stavkas()->create([
+                    'jelo_id' => $jelo->id,
+                    'kolicina' => $stavka['kolicina'],
+                    'trenutna_cena' => $cena,
+                ]);
             }
 
-            $rezervacija->stavkas()->create([
-                'jelo_id' => $jelo->id,
-                'kolicina' => $stavka['kolicina'],
-                'trenutna_cena' => $cena,
-            ]);
-        }
+            return $rezervacija;
+        });
+
         $rezervacija->load(['user', 'stavkas.jelo']);
         
         $adminEmails = User::whereHas('role', fn ($q) => $q->where('naziv_role', 'Admin'))

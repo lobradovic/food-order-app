@@ -4,7 +4,9 @@ import { router } from '@inertiajs/vue3'
 import Modal from '@/components/Modal.vue'
 import { promeniStatus } from '@/actions/App/Http/Controllers/RezervacijaController'
 
-const props = defineProps({ rezervacije: Array, statusi: Array, title: String })
+const props = defineProps({ rezervacije: Array, statusi: Array, danas: String, title: String })
+
+const datumStampe = ref(props.danas)
 
 const showDetalji = ref(false)
 const viewing = ref(null)
@@ -42,8 +44,9 @@ function danUNedelji(datum) {
 
 <template>
   <div class="pdf-options">
-      <a href="/pdf/nalepnice" target="_blank" class="button-alt">Odštampaj nalepnice</a>
-      <a href="/pdf/orders" target="_blank" class="button-alt">Radni nalog</a>
+      <label>Datum za štampu <input type="date" v-model="datumStampe" required /></label>
+      <a :href="`/pdf/nalepnice?datum=${datumStampe}`" target="_blank" class="button-alt">Odštampaj nalepnice</a>
+      <a :href="`/pdf/orders?datum=${datumStampe}`" target="_blank" class="button-alt">Radni nalog</a>
   </div>
   <table class="table">
     <thead>

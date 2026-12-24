@@ -5,17 +5,42 @@ use App\Models\Rezervacija;
 use App\Models\StanjeNalepnica;
 use Barryvdh\DomPDF\Facade\Pdf; 
 
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 
 class PDFController extends Controller
 {
     private const PO_ARKU=40;
 
-    public function generatePDF()
+    /**
+     * Aktivne porudžbine za traženi datum (podrazumevano danas), redom po terminu.
+     */
+    private function aktivneRezervacije(string $datum): Collection
     {
-        date_default_timezone_set('Europe/Berlin');
+        return Rezervacija::with(['user', 'stavkas.jelo'])
+            ->where('datum', $datum)
+            ->whereHas('status', fn ($q) => $q->whereNotIn('naziv_statusa', ['Otkazana', 'Zavrsena']))
+            ->orderBy('termin')
+            ->orderBy('created_at')
+            ->get();
+    }
 
-        $orders = Rezervacija::with(['user', 'stavkas.jelo'])->get();
+    private function trazeniDatum(Request $request): string
+    {
+        $validated = $request->validate(['datum' => 'nullable|date_format:Y-m-d']);
+
+        return $validated['datum'] ?? now()->toDateString();
+    }
+
+    public function generatePDF(Request $request)
+    {
+        $datum = $this->trazeniDatum($request);
+        $orders = $this->aktivneRezervacije($datum);
+
+        if ($orders->isEmpty()) {
+            abort(404, 'Nema aktivnih porudžbina za izabrani datum.');
+        }
 
         $summary = $orders
             ->flatMap(fn ($rezervacija) => $rezervacija->stavkas)
@@ -24,7 +49,7 @@ class PDFController extends Controller
             ->sortDesc();
 
         $data = [
-            'title' => 'Spisak narudzbina - ' . date('d.m.Y H:i'),
+            'title' => 'Spisak narudzbina - ' . Carbon::parse($datum)->format('d.m.Y'),
             'orders' => $orders,
             'summary' => $summary,
         ];
@@ -34,15 +59,11 @@ class PDFController extends Controller
         return $pdf->stream('narudzbenica.pdf');
     }
 
-    public function stampajNalepnice()
+    public function stampajNalepnice(Request $request)
     {
-        $rezervacije = Rezervacija::with(['user', 'stavkas.jelo'])
-            ->whereHas('status', fn ($q) => $q->whereNotIn('naziv_statusa', ['Otkazana', 'Zavrsena']))
-            ->orderBy('termin')
-            ->orderBy('created_at')
-            ->get();
+        $rezervacije = $this->aktivneRezervacije($this->trazeniDatum($request));
 
-        // Ravna lista nalepnica — jedna po komadu, iz SVIH rezervacija, redom
+        // Ravna lista nalepnica — jedna po komadu, iz svih rezervacija za taj datum, redom
         $stavke = [];
         foreach ($rezervacije as $rezervacija) {
             foreach ($rezervacija->stavkas as $stavka) {
@@ -57,7 +78,7 @@ class PDFController extends Controller
         }
 
         if (empty($stavke)) {
-            abort(404, 'Nema aktivnih porudžbina za štampu.');
+            abort(404, 'Nema aktivnih porudžbina za izabrani datum.');
         }
 
         $stanje = StanjeNalepnica::lockForUpdate()->firstOrFail();

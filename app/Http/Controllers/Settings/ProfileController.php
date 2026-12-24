@@ -45,6 +45,9 @@ class ProfileController extends Controller
 
     /**
      * Delete the user's profile.
+     *
+     * Nalog se samo obeležava kao obrisan da bi porudžbine ostale u evidenciji.
+     * Email se oslobađa kako bi korisnik mogao ponovo da se registruje.
      */
     public function destroy(ProfileDeleteRequest $request): RedirectResponse
     {
@@ -52,6 +55,7 @@ class ProfileController extends Controller
 
         Auth::logout();
 
+        $user->forceFill(['email' => "obrisan-{$user->id}@obrisan.invalid"])->save();
         $user->delete();
 
         $request->session()->invalidate();
