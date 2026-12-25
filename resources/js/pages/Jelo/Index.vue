@@ -33,7 +33,7 @@ function openEdit(jelo) {
     tip_jela_id: jelo.tip_jela_id,
     cena: jelo.cena,
     opis: jelo.opis,
-    stalna_ponuda: jelo.stalna_ponuda,
+    stalna_ponuda: !!jelo.stalna_ponuda,
   }
   errors.value = {}
   showModal.value = true

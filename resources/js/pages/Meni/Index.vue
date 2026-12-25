@@ -11,7 +11,11 @@
   const cart = useCartStore()
 
   const dnevnaJela = computed(() => props.ponuda.filter((j) => j.izvor === 'dnevna'))
-  const stalnaJela = computed(() => props.ponuda.filter((j) => j.izvor === 'stalna'))
+  // Jelo koje je danas u dnevnoj ponudi naplaćuje se po dnevnoj ceni, pa ga ne prikazujemo i po stalnoj.
+  const stalnaJela = computed(() => {
+    const naDnevnoj = new Set(dnevnaJela.value.map((j) => j.id))
+    return props.ponuda.filter((j) => j.izvor === 'stalna' && !naDnevnoj.has(j.id))
+  })
 
   const showKorpa = ref(false)
 

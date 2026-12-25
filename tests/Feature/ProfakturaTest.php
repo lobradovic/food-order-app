@@ -87,6 +87,7 @@ test('admin firme uvek dobija profakturu samo za svoju firmu', function () {
     $this->get(route('pdf.profaktura', $period))->assertForbidden();
 
     expect($podaci['firma']->id)->toBe($this->firma->id)
+        ->and($podaci['firma']->pib)->toBe($this->firma->pib)
         ->and($podaci['ukupno'])->toBe(550.0);
 });
 

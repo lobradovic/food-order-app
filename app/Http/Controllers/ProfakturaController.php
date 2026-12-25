@@ -26,7 +26,8 @@ class ProfakturaController extends Controller
      */
     public function firma(PeriodRequest $request): Response
     {
-        return $this->pdf($request, $request->user()->firma);
+        // Već učitana firma ima samo osnovne kolone (HandleInertiaRequests), a profakturi treba i PIB.
+        return $this->pdf($request, $request->user()->firma()->first());
     }
 
     private function pdf(PeriodRequest $request, ?Firma $firma): Response
