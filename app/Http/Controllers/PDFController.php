@@ -18,10 +18,11 @@ class PDFController extends Controller
      */
     private function aktivneRezervacije(string $datum): Collection
     {
-        return Rezervacija::with(['user', 'stavkas.jelo'])
+        return Rezervacija::with(['user', 'firma', 'stavkas.jelo'])
             ->where('datum', $datum)
             ->whereHas('status', fn ($q) => $q->whereNotIn('naziv_statusa', ['Otkazana', 'Zavrsena']))
             ->orderBy('termin')
+            ->orderBy('firma_id')
             ->orderBy('created_at')
             ->get();
     }

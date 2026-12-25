@@ -10,6 +10,8 @@ const cart = useCartStore()
 const page = usePage();
 const isLoggedIn = computed(() => !!page.props.auth?.user)
 const isAdmin = computed(() => page.props.auth?.user?.role?.naziv_role === 'Admin');
+const isFirmaAdmin = computed(() => page.props.auth?.user?.role?.naziv_role === 'Firma admin' && firma.value?.status === 'odobrena')
+const firma = computed(() => page.props.auth?.user?.firma ?? null)
 function logout() {
   router.post('/logout')
 }
@@ -59,9 +61,12 @@ watch(userId, (id) => cart.ucitajZaKorisnika(id), { immediate: true })
       
         <template v-if="isAdmin">
           <Link href="/rezervacija">Rezervacije</Link>
+          <Link href="/firme">Firme</Link>
           <Link href="/jelo">Jela</Link>
           <Link href="/dnevna-ponuda">Dnevne ponude</Link>
         </template>
+        <Link v-if="isFirmaAdmin" href="/porudzbine-firme">Porudžbine firme</Link>
+        <Link v-if="isFirmaAdmin" href="/zaposleni">Zaposleni</Link>
         <Link href="/">Meni</Link>
         <!--<Link href="/korpa">Korpa</Link>--> <!--POSTAVLJENO SADA KAO MODAL, ne koristiti ovo vise-->
         <template v-if="isLoggedIn">
@@ -81,6 +86,12 @@ watch(userId, (id) => cart.ucitajZaKorisnika(id), { immediate: true })
 
     <main class="page-content">
           <Toaster position="bottom-right" rich-colors />
+      <p v-if="firma?.status === 'na_cekanju'" class="obavestenje">
+        Firma {{ firma.naziv }} čeka odobrenje. Možete da pogledate meni, a poručivanje će biti moguće kad je odobrimo.
+      </p>
+      <p v-else-if="firma?.status === 'blokirana'" class="obavestenje">
+        Firma {{ firma.naziv }} je blokirana i poručivanje nije moguće. Kontaktirajte restoran.
+      </p>
       <slot />
     </main>
 
@@ -91,9 +102,12 @@ watch(userId, (id) => cart.ucitajZaKorisnika(id), { immediate: true })
             <Link href="#" @click="redirectPavle">Glavni sajt</Link> <!--srediti-->
             <template v-if="isAdmin">
               <Link href="/rezervacija">Rezervacije</Link>
+              <Link href="/firme">Firme</Link>
               <Link href="/jelo">Jela</Link>
               <Link href="/dnevna-ponuda">Dnevne ponude</Link>
             </template>
+            <Link v-if="isFirmaAdmin" href="/porudzbine-firme">Porudžbine firme</Link>
+            <Link v-if="isFirmaAdmin" href="/zaposleni">Zaposleni</Link>
             <Link href="/">Meni</Link>
             <!--<Link href="/korpa">Korpa</Link>--> <!--POSTAVLJENO SADA KAO MODAL, ne koristiti ovo vise-->
 

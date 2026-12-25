@@ -48,10 +48,10 @@ class JeloController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(Jelo $jelo)
+    public function destroy(Jelo $jelo): RedirectResponse
     {
         $jelo->delete();
 
-        return redirect->route('jelo.index');
+        return redirect()->route('jelo.index');
     }
 }

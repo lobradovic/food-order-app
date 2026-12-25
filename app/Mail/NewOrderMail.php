@@ -29,7 +29,7 @@ class NewOrderMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: "Nova porudžbina — {$this->rezervacija->termin}:00",
+            subject: "Nova porudžbina — {$this->rezervacija->nazivTermina()}",
         );
     }
 

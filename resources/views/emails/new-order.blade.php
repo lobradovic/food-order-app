@@ -137,7 +137,7 @@
         </div>
         <div class="content">
             <p><strong>Korisnik:</strong> {{ $rezervacija->user->name }}</p>
-            <p><strong>Termin:</strong> {{ $rezervacija->termin }}:00</p>
+            <p><strong>Termin:</strong> {{ $rezervacija->nazivTermina() }}</p>
             <p><strong>Adresa:</strong> {{ $rezervacija->adresa }}</p>
             @if ($rezervacija->napomena)
                 <p><strong>Napomena:</strong> {{ $rezervacija->napomena }}</p>

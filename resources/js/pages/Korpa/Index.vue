@@ -1,11 +1,14 @@
 <script setup>
 
 import { ref, computed } from 'vue'
-import { router } from '@inertiajs/vue3'
+import { router, usePage } from '@inertiajs/vue3'
 import { useCartStore } from '@/stores/cart'
 import { store as rezervacijaStore } from '@/actions/App/Http/Controllers/RezervacijaController'
 
 const cart = useCartStore()
+const page = usePage()
+const firma = computed(() => page.props.auth?.user?.firma ?? null)
+const isFirmaAdmin = computed(() => page.props.auth?.user?.role?.naziv_role === 'Firma admin')
 
 const SVI_TERMINI = [9, 10, 11, 12, 13, 14]
 
@@ -86,29 +89,41 @@ function posalji() {
 
 <h2 class="section-heading">Podaci za dostavu</h2>
   <form @submit.prevent="posalji">
-    <div class="razdvoj">
-      <label>Termin isporuke</label><br>
-      <select v-model="form.termin">
-        <option value="" disabled>Izaberi termin</option>
-        <option v-for="t in dostupniTermini" :key="t" :value="t">{{ t }}:00</option>
-      </select>
-      <div v-if="dostupniTermini.length === 0" style="color:var(--maroon)">
-        Nema više dostupnih termina za danas.
+    <template v-if="firma">
+      <p class="razdvoj">Isporuka na adresu firme: <strong>{{ firma.adresa }}</strong></p>
+      <div v-if="isFirmaAdmin" class="razdvoj">
+        <label>Druga adresa (opciono)</label><br>
+        <input type="text" v-model="form.adresa" style="width: 100%;" />
+        <div v-if="errors.adresa" style="color:var(--maroon)">{{ errors.adresa }}</div>
       </div>
-      <div v-if="errors.termin" style="color:var(--maroon)">{{ errors.termin }}</div>
-    </div>
+    </template>
+    <template v-else>
+      <div class="razdvoj">
+        <label>Termin isporuke</label><br>
+        <select v-model="form.termin">
+          <option value="" disabled>Izaberi termin</option>
+          <option v-for="t in dostupniTermini" :key="t" :value="t">{{ t }}:00</option>
+        </select>
+        <div v-if="dostupniTermini.length === 0" style="color:var(--maroon)">
+          Nema više dostupnih termina za danas.
+        </div>
+        <div v-if="errors.termin" style="color:var(--maroon)">{{ errors.termin }}</div>
+      </div>
 
-    <div class="razdvoj">
-      <label>Adresa</label><br>
-      <input type="text" v-model="form.adresa" style="width: 100%;" />
-      <div v-if="errors.adresa" style="color:var(--maroon)">{{ errors.adresa }}</div>
-    </div>
+      <div class="razdvoj">
+        <label>Adresa</label><br>
+        <input type="text" v-model="form.adresa" style="width: 100%;" />
+        <div v-if="errors.adresa" style="color:var(--maroon)">{{ errors.adresa }}</div>
+      </div>
+    </template>
+
     <div class="razdvoj">
   <label>Napomena (opciono)</label><br>
     <textarea v-model="form.napomena" rows="3" style="width: 100%;"></textarea>
   <div v-if="errors.napomena" style="color:var(--maroon)">{{ errors.napomena }}</div>
   </div>
-    <button type="submit" class="dugme" :disabled="processing || dostupniTermini.length === 0">
+    <div v-if="errors.firma" class="razdvoj" style="color:var(--maroon)">{{ errors.firma }}</div>
+    <button type="submit" class="dugme" :disabled="processing || (!firma && dostupniTermini.length === 0)">
       Pošalji porudžbinu
     </button>
   </form>

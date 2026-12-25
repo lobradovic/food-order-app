@@ -1252,3 +1252,59 @@ label
         }
     }
 }
+
+/* =========================
+   FIRME
+   ========================= */
+
+.tip-naloga {
+    display: flex;
+    gap: 1.5em;
+}
+
+.obavestenje {
+    border: 1px solid var(--signature);
+    color: var(--item-text);
+
+    padding: .8em 1em;
+    margin-bottom: 1.5em;
+}
+
+.akcije {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5em;
+}
+
+.greska {
+    color: #9b2c2c;
+}
+
+.lista-skrol {
+    max-height: 45vh;
+    overflow: auto;
+}
+
+.sifra {
+    font-family: monospace;
+    font-size: 1rem;
+    font-style: normal;
+}
+
+.filteri {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1em;
+}
+
+.zbir {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .3em 1.5em;
+
+    padding: 0;
+    margin: .5em 0 0;
+
+    list-style: none;
+}

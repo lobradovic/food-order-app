@@ -24,6 +24,7 @@ class ResetUserPassword implements ResetsUserPasswords
 
         $user->forceFill([
             'password' => $input['password'],
+            'mora_promeniti_lozinku' => false,
         ])->save();
     }
 }

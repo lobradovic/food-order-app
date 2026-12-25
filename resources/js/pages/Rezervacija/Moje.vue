@@ -1,6 +1,7 @@
 <script setup>
 import { ref } from 'vue'
 import Modal from '@/components/Modal.vue'
+import { nazivTermina } from '@/lib/termin'
 
 defineProps({ rezervacije: Array, title: String })
 
@@ -35,7 +36,7 @@ function ukupno(rezervacija) {
     <tbody>
       <tr v-for="r in rezervacije" :key="r.id">
         <td>{{ r.datum }}</td>
-        <td>{{ r.termin }}:00</td>
+        <td>{{ nazivTermina(r.termin) }}</td>
         <td class="price-cell">{{ ukupno(r) }} RSD</td>
         <td>{{ r.status?.naziv_statusa }}</td>
         <td><button class="dugme" @click="otvoriDetalje(r)">Detalji</button></td>
@@ -46,7 +47,7 @@ function ukupno(rezervacija) {
   <p v-if="rezervacije.length === 0">Još uvek nemaš porudžbina.</p>
 
   <Modal :show="showDetalji" @close="zatvoriDetalje">
-    <h2 class="section-heading">Porudžbina — {{ viewing?.datum }}, {{ viewing?.termin }}:00</h2>
+    <h2 class="section-heading">Porudžbina — {{ viewing?.datum }}, {{ nazivTermina(viewing?.termin) }}</h2>
 
     <p><strong>Adresa:</strong> {{ viewing?.adresa }}</p>
     <p v-if="viewing?.napomena"><strong>Napomena:</strong> {{ viewing.napomena }}</p>

@@ -17,6 +17,7 @@ class RoleSeeder extends Seeder
             ['naziv_role' => 'Admin'],
             ['naziv_role' => 'Menadzer'],
             ['naziv_role' => 'Korisnik'],
+            ['naziv_role' => 'Firma admin'],
         ]);
     }
 }

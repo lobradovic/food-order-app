@@ -95,7 +95,8 @@
             <h3>{{ $o->user->name }}</h3>
             <div class="meta">
                 Datum: {{ $o->datum }}
-                @if ($o->termin) &middot; Termin: {{ $o->termin }}:00 @endif
+                @if ($o->firma) &middot; Firma: {{ $o->firma->naziv }} @endif
+                &middot; Termin: {{ $o->nazivTermina() }}
                 &middot; Adresa: {{ $o->adresa }}
                 @if ($o->napomena) &middot; Napomena: {{ $o->napomena }} @endif
             </div>

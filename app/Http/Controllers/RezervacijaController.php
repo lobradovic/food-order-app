@@ -2,14 +2,18 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\PeriodRequest;
 use App\Http\Requests\RezervacijaStoreRequest;
 use App\Models\DnevnaPonuda;
+use App\Models\Firma;
 use App\Models\Jelo;
 use App\Models\User;
 use App\Models\Rezervacija;
 use App\Models\Status;
 use App\Mail\NewOrderMail;
+use Illuminate\Database\Eloquent\Builder;
 use Inertia\Inertia;
+use Inertia\Response;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -18,16 +22,53 @@ use Illuminate\Support\Facades\Mail;
 class RezervacijaController extends Controller
 {
 
-    public function index()
+    public function index(PeriodRequest $request): Response
+    {
+        $firmaId = $request->firmaId();
+        $rezervacije = Rezervacija::with('user')
+            ->when($firmaId, fn (Builder $query) => $query->where('firma_id', $firmaId));
+
+        return $this->pregled($request, $rezervacije, [
+            'statusi' => Status::all(['id', 'naziv_statusa']),
+            'firme' => Firma::orderBy('naziv')->get(['id', 'naziv']),
+            'firmaId' => $firmaId,
+            'mozeDaUpravlja' => true,
+            'title' => 'Rezervacije',
+        ]);
+    }
+
+    /**
+     * Porudžbine svih naloga iz firme prijavljenog admina firme.
+     */
+    public function firma(PeriodRequest $request): Response
+    {
+        $rezervacije = Rezervacija::with('user:id,name')
+            ->where('firma_id', $request->user()->firma_id);
+
+        return $this->pregled($request, $rezervacije, [
+            'mozeDaUpravlja' => false,
+            'title' => 'Porudžbine firme',
+        ]);
+    }
+
+    /**
+     * @param  Builder<Rezervacija>  $rezervacije
+     * @param  array<string, mixed>  $props
+     */
+    private function pregled(PeriodRequest $request, Builder $rezervacije, array $props): Response
     {
         return Inertia::render('Rezervacija/Index', [
-            'rezervacije' => Rezervacija::with(['user', 'status', 'stavkas.jelo'])
+            'rezervacije' => $rezervacije
+                ->with(['firma:id,naziv', 'status', 'stavkas.jelo'])
+                ->zaPeriod($request->odDatuma(), $request->doDatuma())
                 ->orderByDesc('datum')
                 ->orderByDesc('termin')
+                ->orderByDesc('id')
                 ->get(),
-            'statusi' => Status::all(['id', 'naziv_statusa']),
+            'od' => $request->odDatuma(),
+            'do' => $request->doDatuma(),
             'danas' => now()->toDateString(),
-            'title' => 'Rezervacije',
+            ...$props,
         ]);
     }
 
@@ -46,10 +87,11 @@ class RezervacijaController extends Controller
         $rezervacija = DB::transaction(function () use ($validated, $dnevnaPoId) {
             $rezervacija = Rezervacija::create([
                 'datum' => now()->toDateString(),
-                'termin' => $validated['termin'],
-                'adresa' => $validated['adresa'],
+                'termin' => $validated['termin'] ?? null,
+                'adresa' => $validated['adresa'] ?? auth()->user()->firma->adresa,
                 'napomena' => $validated['napomena'] ?? null,
                 'user_id' => auth()->id(),
+                'firma_id' => auth()->user()->firma_id,
                 'status_id' => Status::where('naziv_statusa', 'Evidentirana')->value('id'),
             ]);
 
@@ -106,10 +148,10 @@ class RezervacijaController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => 'Porudžbina je poslata.',
+            'message' => 'Status je promenjen.',
         ]);
         
-        return redirect()->route('rezervacija.index');
+        return redirect()->back(fallback: route('rezervacija.index'));
     }
 
     public function moje()
