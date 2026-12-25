@@ -253,8 +253,8 @@ a {
     padding: clamp(1.75rem, 4vw, 3rem) var(--ivica);
 
     background:
-        linear-gradient(90deg, rgba(28, 22, 20, .94) 0%, rgba(40, 28, 22, .84) 50%, rgba(80, 55, 38, .6) 100%),
-        url('../../public/images/hero-image.jpg') center 60% / cover;
+        linear-gradient(90deg, rgba(70, 48, 34, .9) 0%, rgba(122, 88, 62, .78) 55%, rgba(193, 153, 119, .6) 100%),
+        url('../../public/images/hero-sto-blur.jpg') center 60% / cover;
 
     color: var(--white);
 }
@@ -1173,8 +1173,8 @@ input[type='file'] {
     padding: clamp(2rem, 5vw, 4rem);
 
     background:
-        linear-gradient(180deg, rgba(28, 22, 20, .35) 0%, rgba(28, 22, 20, .85) 100%),
-        url('../../public/images/hero-image.jpg') 45% center / cover;
+        linear-gradient(180deg, rgba(193, 153, 119, .6) 0%, rgba(122, 88, 62, .78) 45%, rgba(70, 48, 34, .9) 100%),
+        url('../../public/images/hero-sto-blur.jpg') 45% center / cover;
 }
 
 .auth-slika img {

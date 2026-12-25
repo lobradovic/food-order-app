@@ -117,7 +117,7 @@
                     rgba(90, 73, 61, 0.93) 35%,
                     rgba(159, 124, 96, 0.93) 70%,
                     rgba(193, 153, 119, 0.93) 100%),
-                url('{{ asset('images/hero-image-blur.jpg') }}');
+                url('{{ asset('images/hero-sto-blur.jpg') }}');
 
             color: #fff;
             padding: 1em 2em;
