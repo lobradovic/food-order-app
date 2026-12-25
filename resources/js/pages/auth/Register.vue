@@ -52,13 +52,13 @@ defineOptions({
 
                 <div class="grid gap-2 login-field">
                     <Label for="firma_pib">PIB</Label>
-                    <Input id="firma_pib" type="text" required name="firma_pib" placeholder="9 cifara" inputmode="numeric" maxlength="9"/>
+                    <Input id="firma_pib" type="text" required name="firma_pib" placeholder="9 cifara" inputmode="numeric" maxlength="20"/>
                     <InputError :message="errors.firma_pib"/>
                 </div>
 
                 <div class="grid gap-2 login-field">
                     <Label for="firma_maticni_broj">Matični broj</Label>
-                    <Input id="firma_maticni_broj" type="text" required name="firma_maticni_broj" placeholder="8 cifara" inputmode="numeric" maxlength="8"/>
+                    <Input id="firma_maticni_broj" type="text" required name="firma_maticni_broj" placeholder="8 cifara" inputmode="numeric" maxlength="20"/>
                     <InputError :message="errors.firma_maticni_broj"/>
                 </div>
 
