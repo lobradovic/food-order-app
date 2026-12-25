@@ -10,6 +10,7 @@ import { createPinia } from 'pinia';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
+// Pretapanje samo kad se prelazi na drugu stranicu, a ne i posle čuvanja forme ili promene filtera.
 void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
 
@@ -27,7 +28,17 @@ void createInertiaApp({
     },
 
     progress: {
-        color: '#4B5563',
+        color: '#c19977',
+    },
+
+    defaults: {
+        visitOptions: (href, { method = 'get' }) => {
+            const { pathname } = new URL(href, window.location.href);
+            const naDruguStranicu =
+                method === 'get' ? pathname !== window.location.pathname : ['/login', '/logout'].includes(pathname);
+
+            return { viewTransition: naDruguStranicu };
+        },
     },
 
     setup({ el, App, props, plugin }) {

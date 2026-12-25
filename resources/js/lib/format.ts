@@ -1,5 +1,9 @@
+export function formatBroj(broj: number): string {
+    return Number(broj).toLocaleString('sr-Latn-RS');
+}
+
 export function formatCena(iznos: number): string {
-    return `${Number(iznos).toLocaleString('sr-Latn-RS')} RSD`;
+    return `${formatBroj(iznos)} RSD`;
 }
 
 export function formatDatum(datum: string | null | undefined): string {

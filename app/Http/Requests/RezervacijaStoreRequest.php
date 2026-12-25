@@ -24,8 +24,18 @@ class RezervacijaStoreRequest extends FormRequest
                 ? ['exclude']
                 : ['required', 'integer', new ValidanTermin()],
             'stavke' => 'required|array|min:1',
-            'stavke.*.jelo_id' => ['required', Rule::exists('jelos', 'id')->withoutTrashed()],
+            'stavke.*.combo_obrok_id' => 'nullable|integer',
+            'stavke.*.delovi' => 'required_with:stavke.*.combo_obrok_id|array',
+            'stavke.*.delovi.*' => 'integer',
+            'stavke.*.jelo_id' => ['required_without:stavke.*.combo_obrok_id', 'prohibits:stavke.*.combo_obrok_id', 'integer', Rule::exists('jelos', 'id')->withoutTrashed()],
             'stavke.*.kolicina' => 'required|integer|min:1',
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'stavke.*.jelo_id.exists' => 'Neko jelo iz korpe više nije u ponudi. Uklonite ga i pokušajte ponovo.',
         ];
     }
 

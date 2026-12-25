@@ -40,6 +40,8 @@
 }
 
 html {
+    /* Čuva mesto za skrol, da se sadržaj ne pomera između kratkih i dugačkih stranica. */
+    scrollbar-gutter: stable;
     -webkit-text-size-adjust: 100%;
 }
 
@@ -69,7 +71,8 @@ img {
 
 h1,
 h2,
-h3 {
+h3,
+h4 {
     font-family: var(--font-naslov);
     font-weight: 500;
     line-height: 1.2;
@@ -137,6 +140,8 @@ a {
    ========================= */
 
 .navbar {
+    view-transition-name: navbar;
+
     position: sticky;
     top: 0;
     z-index: 30;
@@ -171,11 +176,12 @@ a {
 .nav-links {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     justify-content: flex-end;
-    gap: .25rem 1.75rem;
+    gap: .25rem clamp(.75rem, 4.5vw - 2rem, 1.75rem);
 
     font-family: var(--font-naslov);
-    font-size: .9rem;
+    font-size: clamp(.75rem, 1.2vw, .9rem);
     font-weight: 600;
     letter-spacing: .06em;
     text-transform: uppercase;
@@ -207,6 +213,89 @@ a {
 .nav-links a[aria-current='page'] {
     color: var(--price);
     border-bottom-color: var(--signature);
+}
+
+.nalog {
+    position: relative;
+
+    display: flex;
+    gap: 1.25rem;
+
+    padding-left: clamp(.75rem, 4.5vw - 2rem, 1.75rem);
+
+    border-left: 1px solid var(--border);
+}
+
+.nav-links .nalog-dugme {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+}
+
+.nalog-ime {
+    max-width: clamp(6.5rem, 12vw, 11rem);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.nalog-dugme::after {
+    content: '';
+
+    width: .45rem;
+    height: .45rem;
+    margin-top: -.25rem;
+
+    border: solid var(--signature);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+}
+
+.nalog-meni {
+    position: absolute;
+    top: calc(100% + .75rem);
+    right: 0;
+
+    display: none;
+    flex-direction: column;
+
+    min-width: 230px;
+    padding: .5rem 1.25rem;
+
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--zaobljenje);
+    box-shadow: var(--senka);
+}
+
+.nalog-meni-otvoren {
+    display: flex;
+}
+
+.nalog-meni p {
+    margin: 0 0 .25rem;
+    padding: .5rem 0 .75rem;
+
+    border-bottom: 1px solid var(--border);
+
+    font-family: var(--font-tekst);
+    font-size: .9rem;
+    font-weight: 400;
+    letter-spacing: normal;
+    text-transform: none;
+    color: var(--item-text);
+    overflow-wrap: anywhere;
+}
+
+.nalog-meni p strong {
+    display: block;
+    color: var(--dark);
+}
+
+.nalog-meni a,
+.nalog-meni button {
+    padding: .7rem 0;
+    text-align: left;
 }
 
 .hamburger-btn {
@@ -250,6 +339,8 @@ a {
    ========================= */
 
 .hero {
+    view-transition-name: zaglavlje;
+
     padding: clamp(1.75rem, 4vw, 3rem) var(--ivica);
 
     background:
@@ -301,6 +392,28 @@ a {
 
 .hero-pocetna h1 {
     font-size: clamp(2.25rem, 1.4rem + 3.6vw, 4rem);
+}
+
+.hero-admin {
+    padding-block: 1.1rem;
+
+    background: var(--cream);
+    border-bottom: 1px solid var(--border);
+
+    color: var(--dark);
+}
+
+.hero-admin h1 {
+    font-size: clamp(1.4rem, 1.1rem + 1vw, 1.9rem);
+    letter-spacing: .06em;
+}
+
+.hero-oznaka {
+    margin: 0;
+
+    font-size: .9rem;
+    font-weight: 600;
+    color: var(--price);
 }
 
 /* =========================
@@ -708,7 +821,7 @@ input[type='file'] {
     box-shadow: var(--senka);
 }
 
-.menuItem h3 {
+.menuItem h4 {
     margin: 0;
 
     font-size: 1.1rem;
@@ -741,12 +854,24 @@ input[type='file'] {
     white-space: nowrap;
 }
 
+.vrsta + .vrsta {
+    margin-top: 2rem;
+}
+
 .dnevna-ponuda {
     margin-bottom: clamp(2rem, 5vw, 3.5rem);
     padding: clamp(1rem, 3vw, 2rem);
 
     background: var(--olive-light);
     border-radius: var(--zaobljenje);
+}
+
+.combo-ponuda {
+    margin-bottom: clamp(2rem, 5vw, 3.5rem);
+}
+
+.menuItem .status {
+    margin-bottom: .5rem;
 }
 
 .dnevna-ponuda .section-heading {
@@ -837,6 +962,10 @@ input[type='file'] {
 
 .table .dugme {
     white-space: nowrap;
+}
+
+.table-siroka td > div:not(.akcije) {
+    overflow-wrap: anywhere;
 }
 
 .table-naslov {
@@ -979,6 +1108,77 @@ input[type='file'] {
     padding: .6rem 0;
 
     border-bottom: 1px solid var(--border);
+}
+
+.sastav,
+.napomena {
+    margin: .15rem 0 0;
+    color: var(--item-text);
+    font-size: .925rem;
+}
+
+.nema-danas {
+    padding: .25rem 1rem;
+
+    border: 1px solid var(--border);
+    border-radius: var(--zaobljenje);
+}
+
+.nema-danas summary {
+    padding: .65rem 0;
+
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.nema-danas div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+
+    margin: .85rem 0;
+}
+
+.nema-danas .polje-naziv {
+    width: 100%;
+}
+
+.nema-danas button {
+    min-height: 40px;
+    padding: .35rem .85rem;
+
+    background: var(--white);
+    border: 1px solid var(--field-border);
+    border-radius: 2rem;
+
+    font: inherit;
+    color: var(--dark);
+
+    cursor: pointer;
+}
+
+.nema-danas button[aria-pressed="true"] {
+    background: var(--maroon-light);
+    border-color: var(--maroon);
+    color: var(--maroon);
+    text-decoration: line-through;
+}
+
+.combo-deo {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .5rem;
+
+    margin-bottom: .5rem;
+}
+
+.zadaci li {
+    align-items: center;
+}
+
+.zadaci .dugme {
+    flex: none;
 }
 
 .ukupno {
@@ -1127,13 +1327,45 @@ input[type='file'] {
 }
 
 .menu-picker {
-    max-height: 36vh;
+    max-height: 42vh;
     overflow-y: auto;
 
     margin-bottom: 1rem;
 
     border: 1px solid var(--border);
     border-radius: var(--zaobljenje);
+}
+
+.menu-picker fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.menu-picker legend {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+
+    width: 100%;
+    padding: .5rem .9rem;
+
+    background: var(--cream);
+    border-bottom: 1px solid var(--signature);
+
+    font-family: var(--font-naslov);
+    font-weight: 600;
+}
+
+.menu-picker legend span {
+    font-family: var(--font-tekst);
+    font-size: .875rem;
+    color: var(--item-text);
 }
 
 .menu-picker .izbor {
@@ -1356,9 +1588,8 @@ input[type='file'] {
    ========================= */
 
 @media (max-width: 1200px) {
-    .nav-links {
-        gap: .25rem 1.25rem;
-        font-size: .82rem;
+    .table-siroka .akcije {
+        flex-wrap: wrap;
     }
 
     .logo-main img {
@@ -1392,6 +1623,7 @@ input[type='file'] {
         display: none;
         flex-direction: column;
         flex-wrap: nowrap;
+        align-items: stretch;
         gap: 0;
 
         max-height: calc(100dvh - 68px);
@@ -1418,8 +1650,34 @@ input[type='file'] {
         text-align: left;
     }
 
-    .navbar .nav-links > :last-child {
-        border-bottom: 0;
+    .navbar .nav-links .nalog {
+        flex-direction: column;
+        gap: 0;
+
+        margin-top: .5rem;
+        padding: 0;
+
+        border: 0;
+    }
+
+    .nav-links .nalog-dugme {
+        display: none;
+    }
+
+    .nalog-meni {
+        position: static;
+
+        display: flex;
+
+        padding: 0;
+
+        border: 0;
+        box-shadow: none;
+    }
+
+    .nalog a,
+    .nalog button {
+        padding: .85rem 0;
     }
 
     .menu {
@@ -1766,7 +2024,67 @@ input[type='file'] {
     }
 }
 
+/* =========================
+   PRELAZ IZMEĐU STRANICA
+   ========================= */
+
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+    animation-duration: .22s;
+    animation-timing-function: ease;
+}
+
+/* Stari sadržaj se zamuti, a novi se izoštri preko njega. */
+::view-transition-old(root),
+::view-transition-old(zaglavlje) {
+    animation: zamuti .16s ease-in both;
+    mix-blend-mode: normal;
+}
+
+::view-transition-new(root),
+::view-transition-new(zaglavlje) {
+    animation: izostri .26s ease-out .08s both;
+    mix-blend-mode: normal;
+}
+
+@keyframes zamuti {
+    to { filter: blur(10px); }
+}
+
+@keyframes izostri {
+    from {
+        opacity: 0;
+        filter: blur(10px);
+    }
+
+    40% { opacity: 1; }
+}
+
+/* Zaglavlje menja visinu od stranice do stranice, pa se slika seče umesto da se razvlači. */
+::view-transition-old(zaglavlje),
+::view-transition-new(zaglavlje) {
+    height: 100%;
+    object-fit: none;
+    object-position: left top;
+}
+
+/* Navbar se menja odmah, da se stari i novi linkovi ne preklapaju. */
+::view-transition-old(navbar) {
+    display: none;
+}
+
+::view-transition-new(navbar) {
+    animation: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+        animation: none !important;
+    }
+
     *,
     *::before,
     *::after {

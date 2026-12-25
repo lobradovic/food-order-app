@@ -1,11 +1,19 @@
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { router } from '@inertiajs/vue3'
 import Modal from '@/components/Modal.vue'
+import { preuzmiCsv } from '@/lib/csv'
 import { formatCena } from '@/lib/format'
-import { store, update, destroy } from '@/actions/App/Http/Controllers/JeloController'
+import { store, update, destroy, pregledCsv, uvezi } from '@/actions/App/Http/Controllers/JeloController'
 
 const props = defineProps({ jela: Array, title: String, tipovi:Array })
+
+const pretraga = ref('')
+const prikazana = computed(() => {
+  const upit = pretraga.value.trim().toLowerCase()
+  if (!upit) return props.jela
+  return props.jela.filter((j) => `${j.naziv_jela} ${j.tip_jela?.naziv_tipa ?? ''}`.toLowerCase().includes(upit))
+})
 
 const showModal = ref(false)
 const editing = ref(null)
@@ -62,6 +70,73 @@ function submit() {
   })
 }
 
+const showUvoz = ref(false)
+const fajl = ref(null)
+const pregled = ref([])
+const azuriraj = ref(false)
+
+const ispravni = computed(() => pregled.value.filter((r) => !r.greska))
+const postojeci = computed(() => ispravni.value.filter((r) => r.postoji))
+const zaUvoz = computed(() => (azuriraj.value ? ispravni.value : ispravni.value.filter((r) => !r.postoji)))
+
+function otvoriUvoz() {
+  fajl.value = null
+  pregled.value = []
+  azuriraj.value = false
+  errors.value = {}
+  showUvoz.value = true
+}
+
+function posaljiUvoz(action, data, onSuccess = () => {}) {
+  processing.value = true
+  errors.value = {}
+
+  router.visit(action.url, {
+    method: action.method,
+    data,
+    preserveScroll: true,
+    preserveState: true,
+    onSuccess,
+    onError: (e) => {
+      errors.value = e
+    },
+    onFlash: (flash) => {
+      if (flash.pregledUvoza) pregled.value = flash.pregledUvoza
+    },
+    onFinish: () => {
+      processing.value = false
+    },
+  })
+}
+
+function potvrdiUvoz() {
+  const redovi = zaUvoz.value.map(({ naziv_jela, tip_jela_id, cena, opis, stalna_ponuda }) => ({
+    naziv_jela,
+    tip_jela_id,
+    cena,
+    opis,
+    stalna_ponuda,
+  }))
+
+  posaljiUvoz(uvezi(), { redovi, azuriraj: azuriraj.value }, () => {
+    showUvoz.value = false
+  })
+}
+
+function provera(red) {
+  if (red.greska) return red.greska
+  if (red.postoji) return azuriraj.value ? 'Menja se' : 'Već postoji, preskače se'
+  return 'Novo'
+}
+
+function preuzmiSablon() {
+  preuzmiCsv('jela-sablon.csv', [
+    ['Naziv', 'Tip', 'Cena', 'Opis', 'Stalna ponuda'],
+    ['Primer: Pileća supa', 'Supa/Čorba', '220', 'Bistra supa sa rezancima', 'Da'],
+    ['Primer: Juneći gulaš', 'Glavno jelo', '620', 'Uz pire krompir', 'Ne'],
+  ])
+}
+
 function obrisi(jelo) {
   if (confirm(`Obrisati jelo "${jelo.naziv_jela}"?`)) {
     router.delete(destroy(jelo.id).url)
@@ -71,11 +146,18 @@ function obrisi(jelo) {
 
 
 <template>
-  <div class="akcije razdvoj">
-    <button type="button" class="dugme dugme-glavno" @click="openCreate">Novo jelo</button>
+  <div class="alatke razdvoj">
+    <div class="akcije">
+      <button type="button" class="dugme dugme-glavno" @click="openCreate">Novo jelo</button>
+      <button type="button" class="dugme" @click="otvoriUvoz">Uvezi iz CSV-a</button>
+    </div>
+    <div v-if="jela.length" class="polje">
+      <input v-model="pretraga" type="search" placeholder="Naziv ili tip jela" aria-label="Pretraga jela" />
+    </div>
   </div>
 
-  <p v-if="!jela.length" class="prazno">Još uvek nema jela.</p>
+  <p v-if="!jela.length" class="prazno">Još uvek nema jela. Dodaj ih pojedinačno ili uvezi iz CSV fajla.</p>
+  <p v-else-if="!prikazana.length" class="prazno">Nema jela koja odgovaraju pretrazi.</p>
   <table v-else class="table">
     <thead>
       <tr>
@@ -87,7 +169,7 @@ function obrisi(jelo) {
       </tr>
     </thead>
     <tbody>
-      <tr v-for="jelo in jela" :key="jelo.id">
+      <tr v-for="jelo in prikazana" :key="jelo.id">
         <td class="table-naslov">{{ jelo.naziv_jela }}</td>
         <td>{{ jelo.tip_jela?.naziv_tipa ?? '—' }}</td>
         <td class="price-cell">{{ formatCena(jelo.cena) }}</td>
@@ -134,5 +216,54 @@ function obrisi(jelo) {
         <button type="button" class="dugme" @click="close">Otkaži</button>
       </div>
     </form>
+  </Modal>
+
+  <Modal :show="showUvoz" @close="showUvoz = false">
+    <h2 class="section-heading">Uvoz jela</h2>
+
+    <form v-if="!pregled.length" @submit.prevent="posaljiUvoz(pregledCsv(), { fajl })">
+      <p>Kolone su Naziv, Tip, Cena, Opis i Stalna ponuda (Da ili Ne). Opis i stalna ponuda mogu da ostanu prazni.</p>
+      <p class="razdvoj">Najlakše je da preuzmeš šablon, popuniš ga u Excelu i sačuvaš kao CSV. Tipovi su: {{ tipovi.map((t) => t.naziv_tipa).join(', ') }}.</p>
+      <div class="razdvoj">
+        <input type="file" accept=".csv,.txt" required aria-label="CSV fajl" @change="fajl = $event.target.files[0]" />
+        <p v-if="errors.fajl" class="greska">{{ errors.fajl }}</p>
+      </div>
+      <div class="akcije">
+        <button type="submit" class="dugme dugme-glavno" :disabled="processing || !fajl">Pregledaj</button>
+        <button type="button" class="dugme" @click="preuzmiSablon">Preuzmi šablon</button>
+      </div>
+    </form>
+
+    <template v-else>
+      <p>
+        Novih: <strong>{{ ispravni.length - postojeci.length }}</strong>, već postoji: <strong>{{ postojeci.length }}</strong>,
+        sa greškom: <strong>{{ pregled.length - ispravni.length }}</strong>. Redovi sa greškom se preskaču.
+      </p>
+      <label v-if="postojeci.length" class="izbor">
+        <input type="checkbox" v-model="azuriraj" /> Izmeni i jela koja već postoje
+      </label>
+      <div class="lista-skrol razdvoj">
+        <table class="table">
+          <thead>
+            <tr><th>Jelo</th><th>Cena</th><th>Provera</th></tr>
+          </thead>
+          <tbody>
+            <tr v-for="r in pregled" :key="r.red">
+              <td class="table-naslov">
+                {{ r.naziv_jela }}
+                <p class="napomena">Red {{ r.red }}, {{ r.tip }}{{ r.stalna_ponuda === true ? ', stalna ponuda' : '' }}</p>
+              </td>
+              <td class="price-cell">{{ typeof r.cena === 'number' ? formatCena(r.cena) : r.cena }}</td>
+              <td class="table-ceo-red" :class="{ greska: r.greska }">{{ provera(r) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p v-if="Object.keys(errors).length" class="greska razdvoj">Uvoz nije uspeo. Učitaj fajl ponovo.</p>
+      <div class="akcije">
+        <button type="button" class="dugme dugme-glavno" :disabled="processing || !zaUvoz.length" @click="potvrdiUvoz">Uvezi ({{ zaUvoz.length }})</button>
+        <button type="button" class="dugme" @click="otvoriUvoz">Drugi fajl</button>
+      </div>
+    </template>
   </Modal>
 </template>

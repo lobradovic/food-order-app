@@ -1,6 +1,8 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\ComboObrokController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DnevnaPonudaController;
 use App\Http\Controllers\FirmaController;
 use App\Http\Controllers\JeloController;
@@ -15,14 +17,16 @@ use Inertia\Inertia;
 //Route::inertia('/', 'Welcome')->name('home');
 Route::get('/', [MeniController::class, 'index'])->name('home');
 
-Route::middleware(['auth', 'verified'])->group(function () {
-    Route::inertia('dashboard', 'Dashboard')->name('dashboard');
-});
-
 Route::middleware(['auth','admin'])->group(function(){
+    Route::get('/admin', [DashboardController::class, 'index'])->name('dashboard');
     Route::resource('dnevna-ponuda', DnevnaPonudaController::class)
         ->parameters(['dnevna-ponuda' => 'dnevnaPonuda'])
         ->only(['index', 'store', 'update', 'destroy']);
+    Route::resource('combo-obroci', ComboObrokController::class)
+        ->parameters(['combo-obroci' => 'comboObrok'])
+        ->only(['index', 'store', 'update', 'destroy']);
+    Route::post('/jelo/csv', [JeloController::class, 'pregledCsv'])->name('jelo.csv');
+    Route::post('/jelo/uvoz', [JeloController::class, 'uvezi'])->name('jelo.uvoz');
     Route::resource('jelo', JeloController::class)
         ->only(['index', 'store', 'update', 'destroy']);
     Route::get('/firme', [FirmaController::class, 'index'])->name('firma.index');

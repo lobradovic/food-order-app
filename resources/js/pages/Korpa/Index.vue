@@ -4,7 +4,7 @@ import { ref, computed } from 'vue'
 import { router, usePage } from '@inertiajs/vue3'
 import KolicinaKontrola from '@/components/KolicinaKontrola.vue'
 import { formatCena } from '@/lib/format'
-import { useCartStore } from '@/stores/cart'
+import { kljucStavke, useCartStore } from '@/stores/cart'
 import { store as rezervacijaStore } from '@/actions/App/Http/Controllers/RezervacijaController'
 
 const cart = useCartStore()
@@ -26,6 +26,7 @@ const dostupniTermini = computed(() => {
 const form = ref({ termin: '', adresa: '', napomena: '' })
 const errors = ref({})
 const processing = ref(false)
+const greskaStavki = computed(() => Object.entries(errors.value).find(([polje]) => polje.startsWith('stavke'))?.[1])
 
 function posalji() {
   processing.value = true
@@ -37,7 +38,7 @@ function posalji() {
       termin: form.value.termin,
       adresa: form.value.adresa,
       napomena: form.value.napomena,
-      stavke: cart.items.map((i) => ({ jelo_id: i.jeloId, kolicina: i.kolicina })),
+      stavke: cart.zaSlanje,
     },
     onSuccess: () => {
       cart.isprazni()
@@ -57,9 +58,12 @@ function posalji() {
 
   <template v-else>
     <ul class="korpa-stavke">
-      <li v-for="item in cart.items" :key="item.jeloId">
-        <strong>{{ item.nazivJela }}</strong>
-        <button type="button" class="btn-X" :aria-label="`Ukloni: ${item.nazivJela}`" @click="cart.ukloni(item.jeloId)">&times;</button>
+      <li v-for="item in cart.items" :key="kljucStavke(item)">
+        <div>
+          <strong>{{ item.nazivJela }}</strong>
+          <p v-if="item.sastav" class="sastav">{{ item.sastav }}</p>
+        </div>
+        <button type="button" class="btn-X" :aria-label="`Ukloni: ${item.nazivJela}`" @click="cart.ukloni(item)">&times;</button>
         <KolicinaKontrola :stavka="item" />
         <span class="price-cell">{{ formatCena(item.cena * item.kolicina) }}</span>
       </li>
@@ -101,6 +105,7 @@ function posalji() {
         <p v-if="errors.napomena" class="greska">{{ errors.napomena }}</p>
       </div>
 
+      <p v-if="greskaStavki" class="greska razdvoj">{{ greskaStavki }}</p>
       <p v-if="errors.firma" class="greska razdvoj">{{ errors.firma }}</p>
       <div class="akcije">
         <button type="submit" class="dugme dugme-glavno" :disabled="processing || (!firma && dostupniTermini.length === 0)">

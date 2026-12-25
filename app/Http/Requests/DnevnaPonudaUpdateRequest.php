@@ -21,10 +21,14 @@ class DnevnaPonudaUpdateRequest extends FormRequest
                 Rule::unique('dnevna_ponudas', 'datum')->ignore($this->route('dnevnaPonuda')),
             ],
             'aktivna' => 'boolean',
-            'jela' => 'required|array|min:1',
+            // Bez jela sme da bude samo ponuda koja beleži čega iz stalne ponude nema.
+            'jela' => 'required_without:izuzeta|array',
+            'izuzeta' => 'array',
+            'izuzeta.*' => 'integer|exists:jelos,id',
             'jela.*.id' => 'required|exists:jelos,id',
             'jela.*.cena' => 'required|integer|min:0',
             'jela.*.kolicina_dostupna' => 'nullable|integer|min:0',
+            'jela.*.specijalitet' => 'boolean',
         ];
     }
 }

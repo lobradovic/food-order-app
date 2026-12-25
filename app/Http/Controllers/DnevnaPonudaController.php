@@ -15,8 +15,15 @@ class DnevnaPonudaController extends Controller
     public function index(): Response
     {
         return Inertia::render('DnevnaPonuda/Index', [
-            'ponude' => DnevnaPonuda::with('jelos')->orderByDesc('datum')->get(),
-            'jelos' => Jelo::all(['id', 'naziv_jela', 'cena']),
+            'title' => 'Dnevna ponuda',
+            'ponude' => DnevnaPonuda::with(['jelos.tipJela', 'izuzetaJela'])->orderByDesc('datum')->get(),
+            'jelos' => Jelo::with('tipJela')->orderBy('naziv_jela')->get()->map(fn (Jelo $jelo) => [
+                'id' => $jelo->id,
+                'naziv_jela' => $jelo->naziv_jela,
+                'cena' => $jelo->cena,
+                'tip' => $jelo->tipJela?->naziv_tipa,
+                'stalna' => (bool) $jelo->stalna_ponuda,
+            ]),
         ]);
     }
 
@@ -30,12 +37,14 @@ class DnevnaPonudaController extends Controller
             'aktivna' => $validated['aktivna'] ?? true,
         ]);
 
-        foreach ($validated['jela'] as $jelo) {
+        foreach ($validated['jela'] ?? [] as $jelo) {
             $ponuda->jelos()->attach($jelo['id'], [
                 'cena' => $jelo['cena'],
                 'kolicina_dostupna' => $jelo['kolicina_dostupna'] ?? null,
+                'specijalitet' => $jelo['specijalitet'] ?? false,
             ]);
         }
+        $ponuda->izuzetaJela()->sync($validated['izuzeta'] ?? []);
 
         return redirect()->route('dnevna-ponuda.index');
     }
@@ -51,13 +60,15 @@ class DnevnaPonudaController extends Controller
         ]);
 
         $sync = [];
-        foreach ($validated['jela'] as $jelo) {
+        foreach ($validated['jela'] ?? [] as $jelo) {
             $sync[$jelo['id']] = [
                 'cena' => $jelo['cena'],
                 'kolicina_dostupna' => $jelo['kolicina_dostupna'] ?? null,
+                'specijalitet' => $jelo['specijalitet'] ?? false,
             ];
         }
         $dnevnaPonuda->jelos()->sync($sync);
+        $dnevnaPonuda->izuzetaJela()->sync($validated['izuzeta'] ?? []);
 
         return redirect()->route('dnevna-ponuda.index');
     }

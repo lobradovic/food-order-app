@@ -35,7 +35,7 @@ class ProfakturaController extends Controller
         $od = $request->odDatuma();
         $do = $request->doDatuma();
 
-        $rezervacije = Rezervacija::with(['firma', 'stavkas.jelo'])
+        $rezervacije = Rezervacija::with(['firma', 'stavkas'])
             ->zaPeriod($od, $do)
             ->when($firma, fn ($query) => $query->where('firma_id', $firma->id))
             ->whereHas('status', fn ($query) => $query->where('naziv_statusa', '!=', 'Otkazana'))
@@ -60,7 +60,7 @@ class ProfakturaController extends Controller
     }
 
     /**
-     * Isto jelo se sabira u jedan red, osim ako mu se cena menjala u toku perioda.
+     * Isto jelo ili combo obrok se sabira u jedan red, osim ako se cena menjala u toku perioda.
      *
      * @param  Collection<int, Rezervacija>  $rezervacije
      * @return Collection<int, array{naziv: string, kolicina: int, cena: float, iznos: float}>
@@ -69,9 +69,9 @@ class ProfakturaController extends Controller
     {
         return $rezervacije
             ->flatMap(fn (Rezervacija $rezervacija) => $rezervacija->stavkas)
-            ->groupBy(fn (Stavka $stavka) => $stavka->jelo_id.'|'.(float) $stavka->trenutna_cena)
+            ->groupBy(fn (Stavka $stavka) => ($stavka->combo_obrok_id ? "combo-{$stavka->combo_obrok_id}" : $stavka->jelo_id).'|'.(float) $stavka->trenutna_cena)
             ->map(fn (Collection $grupa) => [
-                'naziv' => $grupa->first()->jelo?->naziv_jela ?? 'Nepoznato jelo',
+                'naziv' => $grupa->first()->naziv,
                 'kolicina' => $grupa->sum('kolicina'),
                 'cena' => (float) $grupa->first()->trenutna_cena,
                 'iznos' => $this->iznos($grupa),

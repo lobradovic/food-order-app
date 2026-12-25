@@ -8,13 +8,14 @@ const props = defineProps({ jelo: Object })
 const emit = defineEmits(['dodaj'])
 
 const cart = useCartStore()
-const uKorpi = computed(() => cart.items.find((i) => i.jeloId === props.jelo.id))
+const uKorpi = computed(() => cart.items.find((i) => !i.comboId && i.jeloId === props.jelo.id))
 </script>
 
 <template>
   <article class="menuItem">
     <div>
-      <h3>{{ jelo.naziv_jela }}</h3>
+      <span v-if="jelo.specijalitet" class="status">Specijalitet dana</span>
+      <h4>{{ jelo.naziv_jela }}</h4>
       <p v-if="jelo.opis" class="opis">{{ jelo.opis }}</p>
     </div>
     <div class="menuItem-dno">

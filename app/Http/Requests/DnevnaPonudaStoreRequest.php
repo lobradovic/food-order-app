@@ -17,10 +17,14 @@ class DnevnaPonudaStoreRequest extends FormRequest
         return [
             'datum' => 'required|date|unique:dnevna_ponudas,datum',
             'aktivna' => 'boolean',
-            'jela' => 'required|array|min:1',
+            // Bez jela sme da bude samo ponuda koja beleži čega iz stalne ponude nema.
+            'jela' => 'required_without:izuzeta|array',
+            'izuzeta' => 'array',
+            'izuzeta.*' => 'integer|exists:jelos,id',
             'jela.*.id' => 'required|exists:jelos,id',
             'jela.*.cena' => 'required|numeric|min:0',
             'jela.*.kolicina_dostupna' => 'nullable|integer|min:0',
+            'jela.*.specijalitet' => 'boolean',
         ];
     }
 }

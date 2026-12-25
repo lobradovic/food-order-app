@@ -20,6 +20,7 @@
         }
         .naslov { font-weight: bold; font-size: 9.5pt; }
         .jelo { font-weight: bold; }
+        .sastav { font-size: 7pt; padding: 0 2mm; }
         .napomena { font-size: 7pt; }
     </style>
 </head>
@@ -37,6 +38,9 @@
                             @if ($stavka)
                                 <div class="naslov">{{ $stavka['ime'] }}</div>
                                 <div class="jelo">{{ $stavka['jelo'] }}</div>
+                                @if ($stavka['sastav'])
+                                    <div class="sastav">{{ $stavka['sastav'] }}</div>
+                                @endif
                                 @if ($stavka['napomena'])
                                     <div class="napomena">{{ $stavka['napomena'] }}</div>
                                 @endif

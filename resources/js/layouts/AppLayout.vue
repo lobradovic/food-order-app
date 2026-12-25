@@ -16,35 +16,48 @@ function logout() {
   router.post('/logout')
 }
 
-const linkovi = computed(() => [
-  ...(isAdmin.value
-    ? [
-        ['/rezervacija', 'Rezervacije'],
-        ['/firme', 'Firme'],
-        ['/jelo', 'Jela'],
-        ['/dnevna-ponuda', 'Dnevne ponude'],
-      ]
-    : []),
-  ...(isFirmaAdmin.value
-    ? [
-        ['/porudzbine-firme', 'Porudžbine firme'],
-        ['/zaposleni', 'Zaposleni'],
-      ]
-    : []),
-  ['/', 'Meni'],
-  ...(isLoggedIn.value
-    ? [['/moje-porudzbine', 'Moje porudžbine']]
-    : [
-        ['/login', 'Prijava'],
-        ['/register', 'Registracija'],
-      ]),
-])
+// Redosled prati dan u restoranu: porudžbine, šta se nudi, pa ono što se ređe menja.
+const ADMIN_LINKOVI = [
+  ['/admin', 'Danas'],
+  ['/rezervacija', 'Porudžbine'],
+  ['/dnevna-ponuda', 'Dnevna ponuda'],
+  ['/combo-obroci', 'Combo obroci'],
+  ['/jelo', 'Jela'],
+  ['/firme', 'Firme'],
+]
 
 const putanja = computed(() => page.url.split('?')[0])
+const uAdminDelu = computed(() => isAdmin.value && ADMIN_LINKOVI.some(([href]) => href === putanja.value))
+
+const linkovi = computed(() => {
+  if (uAdminDelu.value) return ADMIN_LINKOVI
+
+  return [
+    ['/', 'Meni'],
+    ...(isLoggedIn.value ? [['/moje-porudzbine', 'Moje porudžbine']] : []),
+    ...(isFirmaAdmin.value
+      ? [
+          ['/porudzbine-firme', 'Porudžbine firme'],
+          ['/zaposleni', 'Zaposleni'],
+        ]
+      : []),
+    ...(isAdmin.value ? [['/admin', 'Administracija']] : []),
+  ]
+})
+
 const naPocetnoj = computed(() => page.component === 'Meni/Index')
 const danasnjiDatum = new Date().toLocaleDateString('sr-Latn-RS', { weekday: 'long', day: 'numeric', month: 'long' })
 
 const mobileMenuOpen = ref(false)
+
+const nalog = ref(null)
+const nalogOtvoren = ref(false)
+
+function zatvoriNalog(event) {
+  if (event.type === 'keydown' ? event.key === 'Escape' : !nalog.value?.contains(event.target)) {
+    nalogOtvoren.value = false
+  }
+}
 
 function toggleMobileMenu() {
   mobileMenuOpen.value = !mobileMenuOpen.value
@@ -55,16 +68,23 @@ let removeNavigateListener
 onMounted(() => {
   removeNavigateListener = router.on('navigate', () => {
     mobileMenuOpen.value = false
+    nalogOtvoren.value = false
   })
+  document.addEventListener('click', zatvoriNalog)
+  document.addEventListener('keydown', zatvoriNalog)
 })
-onUnmounted(() => removeNavigateListener?.())
+onUnmounted(() => {
+  removeNavigateListener?.()
+  document.removeEventListener('click', zatvoriNalog)
+  document.removeEventListener('keydown', zatvoriNalog)
+})
 
 watch(userId, (id) => cart.ucitajZaKorisnika(id), { immediate: true })
 </script>
 
 <template>
   <div class="page-flex">
-    <div class="topbar">
+    <div v-if="!uAdminDelu" class="topbar">
       <span class="topbar-adresa">Mike Petrovića Alasa 12-14, Beograd</span>
       <a href="tel:+38169620007">+381 69 620 007</a>
       <span>Radno vreme: pon–pet 08–15</span>
@@ -81,13 +101,31 @@ watch(userId, (id) => cart.ucitajZaKorisnika(id), { immediate: true })
 
       <nav class="nav-links" :class="{ 'nav-links-open': mobileMenuOpen }" @click="mobileMenuOpen = false">
         <Link v-for="[href, naziv] in linkovi" :key="href" :href="href" :aria-current="putanja === href ? 'page' : undefined">{{ naziv }}</Link>
-        <button v-if="isLoggedIn" type="button" @click="logout">Odjava</button>
+
+        <div v-if="isLoggedIn" ref="nalog" class="nalog">
+          <button type="button" class="nalog-dugme" aria-controls="nalog-meni" :aria-expanded="nalogOtvoren" @click="nalogOtvoren = !nalogOtvoren">
+            <span class="nalog-ime">{{ page.props.auth.user.name }}</span>
+          </button>
+          <div id="nalog-meni" class="nalog-meni" :class="{ 'nalog-meni-otvoren': nalogOtvoren }">
+            <p>
+              <strong>{{ page.props.auth.user.name }}</strong>
+              {{ firma?.naziv ?? page.props.auth.user.email }}
+            </p>
+            <Link v-if="uAdminDelu" href="/">Meni za kupce</Link>
+            <button type="button" @click="logout">Odjavi se</button>
+          </div>
+        </div>
+        <div v-else class="nalog">
+          <Link href="/login">Prijava</Link>
+          <Link href="/register">Registracija</Link>
+        </div>
       </nav>
     </header>
 
-    <div class="hero" :class="{ 'hero-pocetna': naPocetnoj }">
+    <div class="hero" :class="{ 'hero-pocetna': naPocetnoj, 'hero-admin': uAdminDelu }">
       <div class="hero-sadrzaj">
         <p v-if="naPocetnoj" class="hero-pozdrav">Dobrodošli!</p>
+        <p v-if="uAdminDelu" class="hero-oznaka">Administracija</p>
         <h1>{{ title }}</h1>
         <p v-if="naPocetnoj" class="hero-datum">Danas je {{ danasnjiDatum }}</p>
       </div>
@@ -104,7 +142,7 @@ watch(userId, (id) => cart.ucitajZaKorisnika(id), { immediate: true })
       <slot />
     </main>
 
-    <footer class="site-footer">
+    <footer v-if="!uAdminDelu" class="site-footer">
       <div class="footer-main">
         <div>
           <img src="/images/logo-white.png" alt="Restoran Pavle" width="1024" height="148">

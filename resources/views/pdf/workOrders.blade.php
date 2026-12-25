@@ -51,6 +51,11 @@
             font-weight: bold;
         }
 
+        .sastav {
+            font-size: 9pt;
+            color: #555;
+        }
+
         .separator {
             border: none;
             border-top: 1px dashed #aaa;
@@ -111,7 +116,10 @@
                 <tbody>
                     @foreach ($o->stavkas as $s)
                         <tr>
-                            <td>{{ $s->jelo->naziv_jela }}</td>
+                            <td>
+                                {{ $s->naziv }}
+                                @if ($s->sastav) <div class="sastav">{{ $s->sastav }}</div> @endif
+                            </td>
                             <td class="text-right">{{ $s->kolicina }}</td>
                         </tr>
                     @endforeach
@@ -137,14 +145,14 @@
                 @foreach ($summary as $nazivJela => $kolicina)
                     <tr>
                         <td>{{ $nazivJela }}</td>
-                        <td class="text-right">{{ $kolicina }}</td>
+                        <td class="text-right">{{ str_replace('.', ',', $kolicina) }}</td>
                     </tr>
                 @endforeach
             </tbody>
             <tfoot>
                 <tr>
                     <td>Ukupno porcija</td>
-                    <td class="text-right">{{ $summary->sum() }}</td>
+                    <td class="text-right">{{ str_replace('.', ',', $summary->sum()) }}</td>
                 </tr>
             </tfoot>
         </table>

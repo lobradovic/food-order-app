@@ -1,15 +1,20 @@
 import { defineStore } from 'pinia'
 
 interface CartItem {
-  jeloId: number
+  jeloId: number | null
+  comboId?: number | null
+  // Izabrano jelo za svaki deo combo obroka: id dela -> id jela
+  delovi?: Record<number, number>
+  sastav?: string | null
   nazivJela: string
   cena: number
   kolicina: number
-  tipObroka: 'mini' | 'maxi' | null
-  salata: { id: number; naziv_jela: string } | null
-  pecivo: { id: number; naziv_jela: string } | null
-  corba: { id: number; naziv_jela: string } | null
-  kolac: { id: number; naziv_jela: string } | null
+}
+
+type NovaStavka = Omit<CartItem, 'kolicina'>
+
+export function kljucStavke(stavka: NovaStavka): string {
+  return stavka.comboId ? `combo-${stavka.comboId}-${JSON.stringify(stavka.delovi)}` : `jelo-${stavka.jeloId}`
 }
 
 function storageKey(userId: number | null): string {
@@ -25,15 +30,6 @@ function loadFromStorage(userId: number | null): CartItem[] {
   }
 }
 
-function isti(a: CartItem, b: Omit<CartItem, 'kolicina'>): boolean {
-  return a.jeloId === b.jeloId
-    && a.tipObroka === b.tipObroka
-    && (a.salata?.id ?? null) === (b.salata?.id ?? null)
-    && (a.pecivo?.id ?? null) === (b.pecivo?.id ?? null)
-    && (a.corba?.id ?? null) === (b.corba?.id ?? null)
-    && (a.kolac?.id ?? null) === (b.kolac?.id ?? null)
-}
-
 export const useCartStore = defineStore('cart', {
   state: () => ({
     items: [] as CartItem[],
@@ -42,6 +38,12 @@ export const useCartStore = defineStore('cart', {
   getters: {
     brojStavki: (state) => state.items.reduce((sum, i) => sum + i.kolicina, 0),
     ukupnaCena: (state) => state.items.reduce((sum, i) => sum + i.cena * i.kolicina, 0),
+    zaSlanje: (state) =>
+      state.items.map((i) =>
+        i.comboId
+          ? { combo_obrok_id: i.comboId, delovi: i.delovi, kolicina: i.kolicina }
+          : { jelo_id: i.jeloId, kolicina: i.kolicina },
+      ),
   },
   actions: {
     ucitajZaKorisnika(userId: number | null) {
@@ -49,8 +51,8 @@ export const useCartStore = defineStore('cart', {
       this.ownerId = userId
       this.items = loadFromStorage(userId)
     },
-    dodaj(stavka: Omit<CartItem, 'kolicina'>) {
-      const postojeca = this.items.find((i) => isti(i, stavka))
+    dodaj(stavka: NovaStavka) {
+      const postojeca = this.items.find((i) => kljucStavke(i) === kljucStavke(stavka))
       if (postojeca) {
         postojeca.kolicina++
       } else {
@@ -58,12 +60,12 @@ export const useCartStore = defineStore('cart', {
       }
       this.persist()
     },
-    ukloni(jeloId: number) {
-      this.items = this.items.filter((i) => i.jeloId !== jeloId)
+    ukloni(stavka: NovaStavka) {
+      this.items = this.items.filter((i) => kljucStavke(i) !== kljucStavke(stavka))
       this.persist()
     },
-    setKolicina(jeloId: number, kolicina: number) {
-      const item = this.items.find((i) => i.jeloId === jeloId)
+    setKolicina(stavka: NovaStavka, kolicina: number) {
+      const item = this.items.find((i) => kljucStavke(i) === kljucStavke(stavka))
       if (item) {
         item.kolicina = Math.max(1, kolicina)
         this.persist()

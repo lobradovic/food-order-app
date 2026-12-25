@@ -18,7 +18,7 @@ class PDFController extends Controller
      */
     private function aktivneRezervacije(string $datum): Collection
     {
-        return Rezervacija::with(['user', 'firma', 'stavkas.jelo'])
+        return Rezervacija::with(['user', 'firma', 'stavkas'])
             ->where('datum', $datum)
             ->whereHas('status', fn ($q) => $q->whereNotIn('naziv_statusa', ['Otkazana', 'Zavrsena']))
             ->orderBy('termin')
@@ -45,7 +45,8 @@ class PDFController extends Controller
 
         $summary = $orders
             ->flatMap(fn ($rezervacija) => $rezervacija->stavkas)
-            ->groupBy(fn ($stavka) => $stavka->jelo?->naziv_jela ?? 'Nepoznato jelo')
+            ->flatMap(fn ($stavka) => $stavka->porcije)
+            ->groupBy('jelo')
             ->map(fn ($grupa) => $grupa->sum('kolicina'))
             ->sortDesc();
 
@@ -71,7 +72,8 @@ class PDFController extends Controller
                 for ($i = 0; $i < $stavka->kolicina; $i++) {
                     $stavke[] = [
                         'ime' => $rezervacija->user?->name,
-                        'jelo' => $stavka->jelo?->naziv_jela,
+                        'jelo' => $stavka->naziv,
+                        'sastav' => $stavka->sastav,
                         'napomena' => $rezervacija->napomena,
                     ];
                 }

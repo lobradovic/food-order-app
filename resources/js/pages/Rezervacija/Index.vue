@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { router } from '@inertiajs/vue3'
 import Modal from '@/components/Modal.vue'
 import StatusOznaka from '@/components/StatusOznaka.vue'
-import { danUNedelji, formatCena, formatDatum } from '@/lib/format'
+import { danUNedelji, formatBroj, formatCena, formatDatum } from '@/lib/format'
 import { nazivTermina } from '@/lib/termin'
 import { promeniStatus } from '@/actions/App/Http/Controllers/RezervacijaController'
 
@@ -40,9 +40,9 @@ const zaZbir = computed(() => prikazane.value.filter((r) => r.status?.naziv_stat
 
 const zbirPoJelu = computed(() => {
   const zbir = {}
-  for (const stavka of zaZbir.value.flatMap((r) => r.stavkas)) {
-    const naziv = stavka.jelo?.naziv_jela ?? 'Nepoznato jelo'
-    zbir[naziv] = (zbir[naziv] ?? 0) + stavka.kolicina
+  // Combo obrok se razlaže na jela, pa polovine ulaze kao 0,5 porcije.
+  for (const { jelo, kolicina } of zaZbir.value.flatMap((r) => r.stavkas).flatMap((s) => s.porcije)) {
+    zbir[jelo] = (zbir[jelo] ?? 0) + kolicina
   }
 
   return Object.entries(zbir).sort((a, b) => b[1] - a[1])
@@ -165,7 +165,7 @@ function izmeniStatus(rezervacija, statusId) {
   <div v-if="rezervacije.length" class="alatke razdvoj">
     <dl class="brojke">
       <div><dt>Porudžbina</dt><dd>{{ zaZbir.length }}</dd></div>
-      <div><dt>Porcija</dt><dd>{{ ukupnoPorcija }}</dd></div>
+      <div><dt>Porcija</dt><dd>{{ formatBroj(ukupnoPorcija) }}</dd></div>
       <div><dt>Iznos</dt><dd class="price-cell">{{ formatCena(ukupanIznos) }}</dd></div>
     </dl>
     <div class="akcije">
@@ -180,7 +180,7 @@ function izmeniStatus(rezervacija, statusId) {
   </div>
 
   <ul v-if="zbirPoJelu.length" class="zbir razdvoj">
-    <li v-for="[naziv, kolicina] in zbirPoJelu" :key="naziv">{{ naziv }} × <strong>{{ kolicina }}</strong></li>
+    <li v-for="[naziv, kolicina] in zbirPoJelu" :key="naziv">{{ naziv }} × <strong>{{ formatBroj(kolicina) }}</strong></li>
   </ul>
 
   <p v-if="prikazane.length === 0" class="prazno">Nema porudžbina za izabrani prikaz.</p>
@@ -229,7 +229,10 @@ function izmeniStatus(rezervacija, statusId) {
     <h3 class="podnaslov">Stavke</h3>
     <ul class="stavke">
       <li v-for="s in viewing?.stavkas ?? []" :key="s.id">
-        <span>{{ s.jelo?.naziv_jela }} × {{ s.kolicina }}</span>
+        <div>
+          {{ s.naziv }} × {{ s.kolicina }}
+          <p v-if="s.sastav" class="sastav">{{ s.sastav }}</p>
+        </div>
         <span class="price-cell">{{ formatCena(s.trenutna_cena * s.kolicina) }}</span>
       </li>
     </ul>

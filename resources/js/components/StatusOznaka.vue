@@ -14,6 +14,7 @@ const STATUSI = {
   Aktivna: ['Aktivna', 'status-uspeh'],
   Deaktiviran: ['Deaktiviran', 'status-tiho'],
   Neaktivna: ['Neaktivna', 'status-tiho'],
+  Neaktivan: ['Neaktivan', 'status-tiho'],
 }
 
 const prikaz = computed(() => STATUSI[props.naziv] ?? [props.naziv, ''])

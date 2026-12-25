@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { router } from '@inertiajs/vue3'
 import Modal from '@/components/Modal.vue'
 import StatusOznaka from '@/components/StatusOznaka.vue'
+import { preuzmiCsv } from '@/lib/csv'
 import {
   aktiviraj,
   deaktiviraj,
@@ -103,31 +104,15 @@ function zatvoriSifre() {
   }
 }
 
-function csvPolje(vrednost) {
-  // Apostrof sprečava Excel da ime koje počinje sa = + - @ izvrši kao formulu.
-  const bezbedno = /^[=+\-@\t\r]/.test(vrednost) ? `'${vrednost}` : vrednost
-  return `"${bezbedno.replaceAll('"', '""')}"`
-}
-
-function preuzmi(naziv, redovi) {
-  const sadrzaj = '\uFEFF' + redovi.map((r) => r.map(csvPolje).join(';')).join('\r\n')
-  const url = URL.createObjectURL(new Blob([sadrzaj], { type: 'text/csv;charset=utf-8' }))
-  const link = document.createElement('a')
-  link.href = url
-  link.download = naziv
-  link.click()
-  URL.revokeObjectURL(url)
-}
-
 function preuzmiSifre() {
-  preuzmi('pristupni-podaci.csv', [
+  preuzmiCsv('pristupni-podaci.csv', [
     ['Ime i prezime', 'Email', 'Privremena šifra'],
     ...noviNalozi.value.map((n) => [n.name, n.email, n.lozinka]),
   ])
 }
 
 function preuzmiSablon() {
-  preuzmi('zaposleni-sablon.csv', [['Ime', 'Prezime', 'Email']])
+  preuzmiCsv('zaposleni-sablon.csv', [['Ime', 'Prezime', 'Email']])
 }
 </script>
 

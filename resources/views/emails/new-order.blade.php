@@ -156,7 +156,10 @@
                     <tbody>
                         @foreach ($rezervacija->stavkas as $stavka)
                             <tr>
-                                <td>{{ $stavka->jelo->naziv_jela }}</td>
+                                <td>
+                                    {{ $stavka->naziv }}
+                                    @if ($stavka->sastav) <br><small>{{ $stavka->sastav }}</small> @endif
+                                </td>
                                 <td>{{ $stavka->kolicina }}</td>
                                 <td>{{ $stavka->trenutna_cena * $stavka->kolicina }} RSD</td>
                             </tr>

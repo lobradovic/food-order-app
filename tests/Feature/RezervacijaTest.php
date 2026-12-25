@@ -65,7 +65,7 @@ test('nedostupno jelo ne ostavlja nepotpunu porudžbinu', function () {
                 ['jelo_id' => $nedostupno->id, 'kolicina' => 1],
             ],
         ])
-        ->assertStatus(422);
+        ->assertSessionHasErrors(['stavke' => 'Karbonara nije dostupno danas.']);
 
     $this->assertDatabaseCount('rezervacijas', 0);
     $this->assertDatabaseCount('stavkas', 0);

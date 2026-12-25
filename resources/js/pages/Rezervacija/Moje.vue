@@ -67,7 +67,10 @@ function ukupno(rezervacija) {
     <h3 class="podnaslov">Stavke</h3>
     <ul class="stavke">
       <li v-for="s in viewing?.stavkas ?? []" :key="s.id">
-        <span>{{ s.jelo?.naziv_jela }} × {{ s.kolicina }}</span>
+        <div>
+          {{ s.naziv }} × {{ s.kolicina }}
+          <p v-if="s.sastav" class="sastav">{{ s.sastav }}</p>
+        </div>
         <span class="price-cell">{{ formatCena(s.trenutna_cena * s.kolicina) }}</span>
       </li>
     </ul>

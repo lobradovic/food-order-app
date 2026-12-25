@@ -4,7 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\PeriodRequest;
 use App\Http\Requests\RezervacijaStoreRequest;
-use App\Models\DnevnaPonuda;
+use App\Models\ComboDeo;
+use App\Models\ComboObrok;
 use App\Models\Firma;
 use App\Models\Jelo;
 use App\Models\User;
@@ -18,6 +19,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Collection;
+use Illuminate\Validation\ValidationException;
 
 class RezervacijaController extends Controller
 {
@@ -33,7 +36,7 @@ class RezervacijaController extends Controller
             'firme' => Firma::orderBy('naziv')->get(['id', 'naziv']),
             'firmaId' => $firmaId,
             'mozeDaUpravlja' => true,
-            'title' => 'Rezervacije',
+            'title' => 'Porudžbine',
         ]);
     }
 
@@ -59,7 +62,7 @@ class RezervacijaController extends Controller
     {
         return Inertia::render('Rezervacija/Index', [
             'rezervacije' => $rezervacije
-                ->with(['firma:id,naziv', 'status', 'stavkas.jelo'])
+                ->with(['firma:id,naziv', 'status', 'stavkas'])
                 ->zaPeriod($request->odDatuma(), $request->doDatuma())
                 ->orderByDesc('datum')
                 ->orderByDesc('termin')
@@ -76,15 +79,10 @@ class RezervacijaController extends Controller
     {
         $validated = $request->validated();
 
-        $dnevnaPonuda = DnevnaPonuda::where('datum', now()->toDateString())
-            ->where('aktivna', true)
-            ->with('jelos')
-            ->first();
-
-        $dnevnaPoId = $dnevnaPonuda?->jelos->keyBy('id') ?? collect();
+        $dostupna = Jelo::dostupnaDanas();
 
         // Ako bilo koja stavka ne prođe, ne sme da ostane nepotpuna porudžbina.
-        $rezervacija = DB::transaction(function () use ($validated, $dnevnaPoId) {
+        $rezervacija = DB::transaction(function () use ($validated, $dostupna) {
             $rezervacija = Rezervacija::create([
                 'datum' => now()->toDateString(),
                 'termin' => $validated['termin'] ?? null,
@@ -96,28 +94,15 @@ class RezervacijaController extends Controller
             ]);
 
             foreach ($validated['stavke'] as $stavka) {
-                $jelo = Jelo::findOrFail($stavka['jelo_id']);
-                $override = $dnevnaPoId->get($jelo->id);
-
-                if ($override) {
-                    $cena = $override->pivot->cena;
-                } elseif ($jelo->stalna_ponuda) {
-                    $cena = $jelo->cena;
-                } else {
-                    abort(422, "{$jelo->naziv_jela} nije dostupno danas.");
-                }
-
-                $rezervacija->stavkas()->create([
-                    'jelo_id' => $jelo->id,
-                    'kolicina' => $stavka['kolicina'],
-                    'trenutna_cena' => $cena,
-                ]);
+                isset($stavka['combo_obrok_id'])
+                    ? $this->dodajCombo($rezervacija, $stavka, $dostupna)
+                    : $this->dodajJelo($rezervacija, $stavka, $dostupna);
             }
 
             return $rezervacija;
         });
 
-        $rezervacija->load(['user', 'stavkas.jelo']);
+        $rezervacija->load(['user', 'stavkas']);
         
         $adminEmails = User::whereHas('role', fn ($q) => $q->where('naziv_role', 'Admin'))
             ->pluck('email');
@@ -136,6 +121,58 @@ class RezervacijaController extends Controller
         ]);
 
         return redirect()->route('home')->with('success', 'Porudžbina je poslata.');
+    }
+
+    /**
+     * @param  array{jelo_id: int, kolicina: int}  $stavka
+     * @param  Collection<int, Jelo>  $dostupna
+     */
+    private function dodajJelo(Rezervacija $rezervacija, array $stavka, Collection $dostupna): void
+    {
+        $jelo = $dostupna->get($stavka['jelo_id']);
+
+        if (! $jelo) {
+            $naziv = Jelo::whereKey($stavka['jelo_id'])->value('naziv_jela');
+            throw ValidationException::withMessages(['stavke' => "{$naziv} nije dostupno danas."]);
+        }
+
+        $rezervacija->stavkas()->create([
+            'jelo_id' => $jelo->id,
+            'kolicina' => $stavka['kolicina'],
+            'trenutna_cena' => $jelo->cenaDanas(),
+        ]);
+    }
+
+    /**
+     * @param  array{combo_obrok_id: int, kolicina: int, delovi: array<int, int>}  $stavka
+     * @param  Collection<int, Jelo>  $dostupna
+     */
+    private function dodajCombo(Rezervacija $rezervacija, array $stavka, Collection $dostupna): void
+    {
+        $obrok = ComboObrok::where('aktivan', true)->with('delovi')->find($stavka['combo_obrok_id']);
+
+        if (! $obrok) {
+            throw ValidationException::withMessages(['stavke' => 'Izabrani combo obrok više nije u ponudi. Uklonite ga iz korpe.']);
+        }
+
+        // Korpa može da bude od juče, a sastav obroka ili ponuda u međuvremenu promenjeni.
+        $delovi = $obrok->delovi->map(function (ComboDeo $deo) use ($obrok, $stavka, $dostupna) {
+            $jeloId = $stavka['delovi'][$deo->id] ?? null;
+
+            if (! $obrok->jelaZaDeo($deo, $dostupna)->has($jeloId)) {
+                throw ValidationException::withMessages([
+                    'stavke' => "Izbor za {$obrok->naziv} više nije dostupan. Uklonite ga iz korpe i sastavite ponovo.",
+                ]);
+            }
+
+            return ['jelo_id' => $jeloId, 'porcija' => $deo->porcija];
+        });
+
+        $rezervacija->stavkas()->create([
+            'combo_obrok_id' => $obrok->id,
+            'kolicina' => $stavka['kolicina'],
+            'trenutna_cena' => $obrok->cena,
+        ])->delovi()->createMany($delovi);
     }
 
     public function promeniStatus(Request $request, Rezervacija $rezervacija): RedirectResponse
@@ -157,7 +194,7 @@ class RezervacijaController extends Controller
     public function moje()
     {
         return Inertia::render('Rezervacija/Moje', [
-            'rezervacije' => Rezervacija::with(['status', 'stavkas.jelo'])
+            'rezervacije' => Rezervacija::with(['status', 'stavkas'])
                 ->where('user_id', auth()->id())
                 ->orderByDesc('datum')
                 ->orderByDesc('termin')
