@@ -2,6 +2,8 @@
 import { computed, ref } from 'vue'
 import { router } from '@inertiajs/vue3'
 import Modal from '@/components/Modal.vue'
+import StatusOznaka from '@/components/StatusOznaka.vue'
+import { danUNedelji, formatCena, formatDatum } from '@/lib/format'
 import { nazivTermina } from '@/lib/termin'
 import { promeniStatus } from '@/actions/App/Http/Controllers/RezervacijaController'
 
@@ -80,15 +82,21 @@ function promeniDo(kraj) {
   if (kraj) prikazi({ od: kraj < props.od ? kraj : props.od, do: kraj })
 }
 
-function prikaziMesec(pomeraj) {
+function periodMeseca(pomeraj) {
   const [godina, mesec] = props.danas.split('-').map(Number)
   const datum = (d) => d.toISOString().slice(0, 10)
 
-  prikazi({
+  return {
     od: datum(new Date(Date.UTC(godina, mesec - 1 + pomeraj, 1))),
     do: datum(new Date(Date.UTC(godina, mesec + pomeraj, 0))),
-  })
+  }
 }
+
+const brziPeriodi = computed(() => [
+  { naziv: 'Danas', od: props.danas, do: props.danas },
+  { naziv: 'Ovaj mesec', ...periodMeseca(0) },
+  { naziv: 'Prošli mesec', ...periodMeseca(-1) },
+])
 
 const showDetalji = ref(false)
 const viewing = ref(null)
@@ -114,109 +122,122 @@ function izmeniStatus(rezervacija, statusId) {
     preserveScroll: true,
   })
 }
-
-function danUNedelji(datum) {
-  const dan= new Date(datum + 'T00:00:00').toLocaleDateString('sr-Latn-RS', {
-    weekday: 'long',
-  })
-
-  return dan.charAt(0).toUpperCase() +dan.slice(1)
-}
 </script>
 
 <template>
   <div class="filteri razdvoj">
-    <label>Od <input type="date" :value="od" @change="promeniOd($event.target.value)" /></label>
-    <label>Do <input type="date" :value="props.do" @change="promeniDo($event.target.value)" /></label>
-    <button class="dugme" @click="prikazi({ od: danas, do: danas })">Danas</button>
-    <button class="dugme" @click="prikaziMesec(0)">Ovaj mesec</button>
-    <button class="dugme" @click="prikaziMesec(-1)">Prošli mesec</button>
-    <label v-if="mozeDaUpravlja">
-      Firma
-      <select :value="firmaId ?? ''" @change="prikazi({ firma: $event.target.value })">
+    <div class="polje">
+      <label for="filter-od">Od</label>
+      <input id="filter-od" type="date" :value="od" @change="promeniOd($event.target.value)" />
+    </div>
+    <div class="polje">
+      <label for="filter-do">Do</label>
+      <input id="filter-do" type="date" :value="props.do" @change="promeniDo($event.target.value)" />
+    </div>
+    <div v-if="mozeDaUpravlja" class="polje">
+      <label for="filter-firma">Firma</label>
+      <select id="filter-firma" :value="firmaId ?? ''" @change="prikazi({ firma: $event.target.value })">
         <option value="">Sve</option>
         <option v-for="f in firme" :key="f.id" :value="f.id">{{ f.naziv }}</option>
       </select>
-    </label>
-    <label>
-      {{ mozeDaUpravlja ? 'Korisnik' : 'Zaposleni' }}
-      <select :value="izabraniKorisnik ?? ''" @change="korisnikId = $event.target.value ? +$event.target.value : null">
+    </div>
+    <div class="polje">
+      <label for="filter-korisnik">{{ mozeDaUpravlja ? 'Korisnik' : 'Zaposleni' }}</label>
+      <select id="filter-korisnik" :value="izabraniKorisnik ?? ''" @change="korisnikId = $event.target.value ? +$event.target.value : null">
         <option value="">Svi</option>
         <option v-for="k in korisnici" :key="k.id" :value="k.id">{{ k.name }}</option>
       </select>
-    </label>
+    </div>
+    <div class="akcije">
+      <button
+        v-for="p in brziPeriodi"
+        :key="p.naziv"
+        type="button"
+        class="dugme"
+        :aria-pressed="od === p.od && props.do === p.do"
+        @click="prikazi({ od: p.od, do: p.do })"
+      >
+        {{ p.naziv }}
+      </button>
+    </div>
   </div>
 
-  <div class="pdf-options razdvoj">
+  <div v-if="rezervacije.length" class="alatke razdvoj">
+    <dl class="brojke">
+      <div><dt>Porudžbina</dt><dd>{{ zaZbir.length }}</dd></div>
+      <div><dt>Porcija</dt><dd>{{ ukupnoPorcija }}</dd></div>
+      <div><dt>Iznos</dt><dd class="price-cell">{{ formatCena(ukupanIznos) }}</dd></div>
+    </dl>
+    <div class="akcije">
       <template v-if="mozeDaUpravlja && jedanDan">
-        <a :href="`/pdf/nalepnice?datum=${od}`" target="_blank" class="button-alt">Odštampaj nalepnice</a>
-        <a :href="`/pdf/orders?datum=${od}`" target="_blank" class="button-alt">Radni nalog</a>
+        <a :href="`/pdf/nalepnice?datum=${od}`" target="_blank" class="dugme">Nalepnice</a>
+        <a :href="`/pdf/orders?datum=${od}`" target="_blank" class="dugme">Radni nalog</a>
       </template>
-      <a v-if="imaZaObracun" :href="adresaProfakture" target="_blank" class="button-alt">
+      <a v-if="imaZaObracun" :href="adresaProfakture" target="_blank" class="dugme dugme-glavno">
         {{ mozeDaUpravlja && !firmaId ? 'Izveštaj (PDF)' : 'Profaktura (PDF)' }}
       </a>
+    </div>
   </div>
 
-  <section v-if="zbirPoJelu.length" class="razdvoj">
-    <p>
-      Porudžbina: <strong>{{ zaZbir.length }}</strong>, porcija: <strong>{{ ukupnoPorcija }}</strong>,
-      iznos: <strong class="price-cell">{{ ukupanIznos }} RSD</strong>
-    </p>
-    <ul class="zbir">
-      <li v-for="[naziv, kolicina] in zbirPoJelu" :key="naziv">{{ naziv }} × {{ kolicina }}</li>
-    </ul>
-  </section>
+  <ul v-if="zbirPoJelu.length" class="zbir razdvoj">
+    <li v-for="[naziv, kolicina] in zbirPoJelu" :key="naziv">{{ naziv }} × <strong>{{ kolicina }}</strong></li>
+  </ul>
 
-  <p v-if="prikazane.length === 0">Nema porudžbina za izabrani prikaz.</p>
-  <table v-else class="table">
+  <p v-if="prikazane.length === 0" class="prazno">Nema porudžbina za izabrani prikaz.</p>
+  <table v-else class="table table-siroka">
     <thead>
       <tr>
-        <th>Dan</th>
         <th>Datum</th>
         <th>Termin</th>
         <th>{{ mozeDaUpravlja ? 'Korisnik' : 'Zaposleni' }}</th>
         <th v-if="mozeDaUpravlja">Firma</th>
         <th>Ukupno</th>
         <th>Status</th>
-        <th></th>
+        <th><span class="sr-only">Opcije</span></th>
       </tr>
     </thead>
     <tbody>
       <tr v-for="r in prikazane" :key="r.id">
-        <td>{{ danUNedelji(r.datum) }}</td>
-        <td>{{ r.datum }}</td>
-        <td>{{ nazivTermina(r.termin) }}</td>
-        <td>{{ r.user?.name }}</td>
-        <td v-if="mozeDaUpravlja">{{ r.firma?.naziv ?? '—' }}</td>
-        <td class="price-cell">{{ ukupno(r) }} RSD</td>
-        <td>
-          <select v-if="mozeDaUpravlja" :value="r.status_id" @change="izmeniStatus(r, +$event.target.value)">
+        <td data-oznaka="Datum">{{ danUNedelji(r.datum) }}, {{ formatDatum(r.datum) }}</td>
+        <td data-oznaka="Termin">{{ nazivTermina(r.termin) }}</td>
+        <td class="table-naslov">{{ r.user?.name }}</td>
+        <td v-if="mozeDaUpravlja" data-oznaka="Firma">{{ r.firma?.naziv ?? '—' }}</td>
+        <td data-oznaka="Ukupno"><span class="price-cell">{{ formatCena(ukupno(r)) }}</span></td>
+        <td data-oznaka="Status">
+          <select v-if="mozeDaUpravlja" aria-label="Status" :value="r.status_id" @change="izmeniStatus(r, +$event.target.value)">
             <option v-for="s in statusi" :key="s.id" :value="s.id">{{ s.naziv_statusa }}</option>
           </select>
-          <template v-else>{{ r.status?.naziv_statusa }}</template>
+          <StatusOznaka v-else :naziv="r.status?.naziv_statusa" />
         </td>
-        <td><button class="dugme" @click="otvoriDetalje(r)">Detalji</button></td>
+        <td>
+          <div class="akcije"><button type="button" class="dugme" @click="otvoriDetalje(r)">Detalji</button></div>
+        </td>
       </tr>
     </tbody>
   </table>
 
   <Modal :show="showDetalji" @close="zatvoriDetalje">
-    <h2 class="section-heading">Rezervacija — {{ viewing?.datum }}, {{ nazivTermina(viewing?.termin) }}</h2>
+    <h2 class="section-heading">Porudžbina, {{ formatDatum(viewing?.datum) }}</h2>
 
-    <p><strong>Korisnik:</strong> {{ viewing?.user?.name }}</p>
-    <p><strong>Adresa:</strong> {{ viewing?.adresa }}</p>
-    <p v-if="viewing?.napomena"><strong>Napomena:</strong> {{ viewing.napomena }}</p>
+    <dl class="podaci">
+      <dt>Termin</dt><dd>{{ nazivTermina(viewing?.termin) }}</dd>
+      <dt>Korisnik</dt><dd>{{ viewing?.user?.name }}</dd>
+      <dt>Adresa</dt><dd>{{ viewing?.adresa }}</dd>
+      <template v-if="viewing?.napomena"><dt>Napomena</dt><dd>{{ viewing.napomena }}</dd></template>
+    </dl>
 
-    <h3 style="margin-top: 1em;">Stavke</h3>
-    <ul style="list-style: none; padding: 0;">
-      <li v-for="s in viewing?.stavkas ?? []" :key="s.id" style="margin-bottom: .5em;">
-        {{ s.jelo?.naziv_jela }} × {{ s.kolicina }} —
-        <span class="price-cell">{{ s.trenutna_cena * s.kolicina }} RSD</span>
+    <h3 class="podnaslov">Stavke</h3>
+    <ul class="stavke">
+      <li v-for="s in viewing?.stavkas ?? []" :key="s.id">
+        <span>{{ s.jelo?.naziv_jela }} × {{ s.kolicina }}</span>
+        <span class="price-cell">{{ formatCena(s.trenutna_cena * s.kolicina) }}</span>
       </li>
     </ul>
 
-    <p class="razdvoj"><strong>Ukupno: <span class="price-cell">{{ viewing ? ukupno(viewing) : 0 }} RSD</span></strong></p>
+    <p class="ukupno"><span>Ukupno</span> <span class="price-cell">{{ formatCena(viewing ? ukupno(viewing) : 0) }}</span></p>
 
-    <button type="button" class="dugme" @click="zatvoriDetalje">Zatvori</button>
+    <div class="akcije">
+      <button type="button" class="dugme" @click="zatvoriDetalje">Zatvori</button>
+    </div>
   </Modal>
 </template>

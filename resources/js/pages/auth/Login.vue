@@ -28,7 +28,7 @@ defineProps<{
 
 <template>
 
-    <Head title="Log in" />
+    <Head title="Prijava" />
 
     <div v-if="status" class="mb-4 text-center text-sm font-medium text-green-600 login-status">
         {{ status }}
@@ -40,32 +40,32 @@ defineProps<{
         class="flex flex-col gap-6 login-form">
         <div class="grid gap-6 login-fields">
             <div class="grid gap-2 login-field">
-                <Label for="email" class="login-label">E-mail adresa</Label>
+                <Label for="email">E-mail adresa</Label>
                 <Input id="email" type="email" name="email" required autofocus :tabindex="1" autocomplete="email"
-                    placeholder="email@example.com" class="login-input"/>
-                <InputError :message="errors.email" class="login-error"/>
+                    placeholder="email@example.com"/>
+                <InputError :message="errors.email"/>
             </div>
 
             <div class="grid gap-2 login-field">
                 <div class="flex items-center justify-between login-password-header">
-                    <Label for="password" class="login-label">Lozinka</Label>
+                    <Label for="password">Lozinka</Label>
                     <TextLink v-if="canResetPassword" :href="request()" class="text-sm login-forgot" :tabindex="5">
                         Zaboravili ste lozinku?
                     </TextLink>
                 </div>
                 <PasswordInput id="password" name="password" required :tabindex="2" autocomplete="current-password"
-                    placeholder="Lozinka" class=" login-input" />
-                <InputError :message="errors.password" class="login-error"/>
+                    placeholder="Lozinka" />
+                <InputError :message="errors.password"/>
             </div>
 
             <div class="flex items-center justify-between login-remember">
-                <Label for="remember" class="flex items-center space-x-3 login-remember-label">
+                <Label for="remember" class="flex items-center izbor">
                     <input type="checkbox" id="remember" name="remember" :tabindex="3" />
                     <span>Zapamti me</span>
                 </Label>
             </div>
 
-            <Button type="submit" class="mt-4 w-full login-button" :tabindex="4" :disabled="processing" data-test="login-button" >
+            <Button type="submit" class="mt-4 w-full" :tabindex="4" :disabled="processing" data-test="login-button" >
                 <Spinner v-if="processing" />
                 Prijava
             </Button>

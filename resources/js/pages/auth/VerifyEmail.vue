@@ -8,9 +8,9 @@ import { send } from '@/routes/verification';
 
 defineOptions({
     layout: {
-        title: 'Email verification',
+        title: 'Potvrda e-mail adrese',
         description:
-            'Please verify your email address by clicking on the link we just emailed to you.',
+            'Kliknite na link koji smo vam upravo poslali e-poštom.',
     },
 });
 
@@ -20,28 +20,27 @@ defineProps<{
 </script>
 
 <template>
-    <Head title="Email verification" />
+    <Head title="Potvrda e-mail adrese" />
 
     <div
         v-if="status === 'verification-link-sent'"
-        class="mb-4 text-center text-sm font-medium text-green-600"
+        class="mb-4 text-center text-sm font-medium text-green-600 login-status"
     >
-        A new verification link has been sent to the email address you provided
-        during registration.
+        Poslali smo novi link na e-mail adresu iz registracije.
     </div>
 
     <Form
         v-bind="send.form()"
-        class="space-y-6 text-center"
+        class="space-y-6 text-center login-register"
         v-slot="{ processing }"
     >
         <Button :disabled="processing" variant="secondary">
             <Spinner v-if="processing" />
-            Resend verification email
+            Pošalji link ponovo
         </Button>
 
         <TextLink :href="logout()" as="button" class="mx-auto block text-sm">
-            Log out
+            Odjavi se
         </TextLink>
     </Form>
 </template>

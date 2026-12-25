@@ -2,6 +2,8 @@
 import { ref, computed } from 'vue'
 import { router, usePage } from '@inertiajs/vue3'
 import Modal from '@/components/Modal.vue'
+import KolicinaKontrola from '@/components/KolicinaKontrola.vue'
+import { formatCena } from '@/lib/format'
 import { useCartStore } from '@/stores/cart'
 import { store as rezervacijaStore } from '@/actions/App/Http/Controllers/RezervacijaController'
 
@@ -54,91 +56,67 @@ function posalji() {
 }
 </script>
 
+
 <template>
   <Modal :show="show" @close="emit('close')">
     <h2 class="section-heading">Korpa</h2>
 
-    <div v-if="cart.items.length === 0">
-      <p>Korpa je prazna.</p>
-    </div>
+    <p v-if="cart.items.length === 0" class="prazno">Korpa je prazna.</p>
 
-    <div v-else>
-      <table class="table razdvoj">
-        <thead>
-          <tr>
-            <th>Jelo</th>
-            <th>Cena</th>
-            <th>Kol.</th>
-            <th>Ukupno</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="item in cart.items" :key="item.jeloId">
-            <td>{{ item.nazivJela }}</td>
-            <td class="price-cell">{{ item.cena }} RSD</td>
-            <td>
-              <input
-                type="number"
-                min="1"
-                :value="item.kolicina"
-                @change="cart.setKolicina(item.jeloId, +$event.target.value)"
-                style="width: 4em;"
-              />
-            </td>
-            <td class="price-cell">{{ item.cena * item.kolicina }} RSD</td>
+    <template v-else>
+      <ul class="korpa-stavke">
+        <li v-for="item in cart.items" :key="item.jeloId">
+          <strong>{{ item.nazivJela }}</strong>
+          <button type="button" class="btn-X" :aria-label="`Ukloni: ${item.nazivJela}`" @click="cart.ukloni(item.jeloId)">&times;</button>
+          <KolicinaKontrola :stavka="item" />
+          <span class="price-cell">{{ formatCena(item.cena * item.kolicina) }}</span>
+        </li>
+      </ul>
 
-            <td><button class="btn-X" aria-label="Zatvori" @click="cart.ukloni(item.jeloId)">&times;</button></td>
-          </tr>
-        </tbody>
-      </table>
+      <p class="ukupno"><span>Ukupno</span> <span class="price-cell">{{ formatCena(cart.ukupnaCena) }}</span></p>
 
-      <p class="razdvoj"><strong>Ukupno: <span class="price-cell">{{ cart.ukupnaCena }} RSD</span></strong></p>
-
-      <h3 style="margin-bottom: .5em;">Podaci za dostavu</h3>
+      <h3 class="podnaslov">Podaci za dostavu</h3>
       <form @submit.prevent="posalji">
         <template v-if="firma">
-          <p class="razdvoj">Isporuka na adresu firme: <strong>{{ firma.adresa }}</strong></p>
-          <div v-if="isFirmaAdmin" class="razdvoj">
-            <label>Druga adresa (opciono)</label><br>
-            <input type="text" v-model="form.adresa" style="width: 100%;" />
-            <div v-if="errors.adresa" style="color:var(--maroon)">{{ errors.adresa }}</div>
+          <p>Isporuka na adresu firme: <strong>{{ firma.adresa }}</strong></p>
+          <div v-if="isFirmaAdmin" class="polje">
+            <label for="korpa-modal-adresa">Druga adresa (opciono)</label>
+            <input id="korpa-modal-adresa" type="text" v-model="form.adresa" />
+            <p v-if="errors.adresa" class="greska">{{ errors.adresa }}</p>
           </div>
         </template>
         <template v-else>
-          <div class="razdvoj">
-            <label>Termin isporuke</label><br>
-            <select v-model="form.termin">
+          <div class="polje">
+            <label for="korpa-modal-termin">Termin isporuke</label>
+            <select id="korpa-modal-termin" v-model="form.termin">
               <option value="" disabled>Izaberi termin</option>
               <option v-for="t in dostupniTermini" :key="t" :value="t">{{ t }}:00</option>
             </select>
-            <div v-if="dostupniTermini.length === 0" style="color:var(--maroon)">
-              Nema više dostupnih termina za danas.
-            </div>
-            <div v-if="errors.termin" style="color:var(--maroon)">{{ errors.termin }}</div>
+            <p v-if="dostupniTermini.length === 0" class="greska">Nema više dostupnih termina za danas.</p>
+            <p v-if="errors.termin" class="greska">{{ errors.termin }}</p>
           </div>
 
-          <div class="razdvoj">
-            <label>Adresa</label><br>
-            <input type="text" v-model="form.adresa" style="width: 100%;" />
-            <div v-if="errors.adresa" style="color:var(--maroon)">{{ errors.adresa }}</div>
+          <div class="polje">
+            <label for="korpa-modal-adresa">Adresa</label>
+            <input id="korpa-modal-adresa" type="text" autocomplete="street-address" v-model="form.adresa" />
+            <p v-if="errors.adresa" class="greska">{{ errors.adresa }}</p>
           </div>
         </template>
 
-        <div class="razdvoj">
-          <label>Napomena (opciono)</label><br>
-          <textarea v-model="form.napomena" rows="3" style="width: 100%;"></textarea>
-          <div v-if="errors.napomena" style="color:var(--maroon)">{{ errors.napomena }}</div>
+        <div class="polje">
+          <label for="korpa-modal-napomena">Napomena (opciono)</label>
+          <textarea id="korpa-modal-napomena" v-model="form.napomena" rows="3"></textarea>
+          <p v-if="errors.napomena" class="greska">{{ errors.napomena }}</p>
         </div>
 
-        <div v-if="errors.firma" class="razdvoj" style="color:var(--maroon)">{{ errors.firma }}</div>
-        <div style="display:flex; gap:1em;">
-          <button type="submit" class="dugme" :disabled="processing || (!firma && dostupniTermini.length === 0)">
+        <p v-if="errors.firma" class="greska razdvoj">{{ errors.firma }}</p>
+        <div class="akcije">
+          <button type="submit" class="dugme dugme-glavno" :disabled="processing || (!firma && dostupniTermini.length === 0)">
             Pošalji porudžbinu
           </button>
-          <button type="button" class="dugme" @click="emit('close')">Zatvori</button>
+          <button type="button" class="dugme" @click="emit('close')">Nastavi izbor</button>
         </div>
       </form>
-    </div>
+    </template>
   </Modal>
 </template>

@@ -27,19 +27,19 @@ defineOptions({
         v-slot="{ errors, processing }" class="flex flex-col gap-6 auth-form login-form">
         <div class="grid gap-6 login-fields">
             <div class="grid gap-2 login-field">
-                <Label for="password" class="login-label">Nova lozinka</Label>
+                <Label for="password">Nova lozinka</Label>
                 <PasswordInput id="password" required autofocus autocomplete="new-password" name="password"
-                    placeholder="Nova lozinka" :passwordrules="passwordRules" class="login-input"/>
-                <InputError :message="errors.password" class="login-error"/>
+                    placeholder="Nova lozinka" :passwordrules="passwordRules"/>
+                <InputError :message="errors.password"/>
             </div>
 
             <div class="grid gap-2 login-field">
-                <Label for="password_confirmation" class="login-label">Potvrdite lozinku</Label>
+                <Label for="password_confirmation">Potvrdite lozinku</Label>
                 <PasswordInput id="password_confirmation" required autocomplete="new-password"
-                    name="password_confirmation" placeholder="Potvrdite lozinku" :passwordrules="passwordRules" class="login-input"/>
+                    name="password_confirmation" placeholder="Potvrdite lozinku" :passwordrules="passwordRules"/>
             </div>
 
-            <Button type="submit" class="mt-2 w-full login-button" :disabled="processing">
+            <Button type="submit" class="mt-2 w-full" :disabled="processing">
                 <Spinner v-if="processing" />
                 Sačuvaj lozinku
             </Button>

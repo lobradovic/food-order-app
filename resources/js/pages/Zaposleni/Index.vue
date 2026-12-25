@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { router } from '@inertiajs/vue3'
 import Modal from '@/components/Modal.vue'
+import StatusOznaka from '@/components/StatusOznaka.vue'
 import {
   aktiviraj,
   deaktiviraj,
@@ -11,7 +12,14 @@ import {
   uvezi,
 } from '@/actions/App/Http/Controllers/ZaposleniController'
 
-defineProps({ zaposleni: Array, title: String })
+const props = defineProps({ zaposleni: Array, title: String })
+
+const pretraga = ref('')
+const prikazani = computed(() => {
+  const upit = pretraga.value.trim().toLowerCase()
+  if (!upit) return props.zaposleni
+  return props.zaposleni.filter((z) => `${z.name} ${z.email}`.toLowerCase().includes(upit))
+})
 
 const showForma = ref(false)
 const showUvoz = ref(false)
@@ -124,49 +132,55 @@ function preuzmiSablon() {
 </script>
 
 <template>
-  <div class="akcije razdvoj">
-    <button class="dugme" @click="otvoriFormu">Novi zaposleni</button>
-    <button class="dugme" @click="otvoriUvoz">Uvezi iz CSV-a</button>
+  <div class="alatke razdvoj">
+    <div class="akcije">
+      <button type="button" class="dugme dugme-glavno" @click="otvoriFormu">Novi zaposleni</button>
+      <button type="button" class="dugme" @click="otvoriUvoz">Uvezi iz CSV-a</button>
+    </div>
+    <div v-if="zaposleni.length" class="polje">
+      <input v-model="pretraga" type="search" placeholder="Ime ili email" aria-label="Pretraga zaposlenih" />
+    </div>
   </div>
 
-  <table v-if="zaposleni.length" class="table">
+  <p v-if="!zaposleni.length" class="prazno">Još uvek nema zaposlenih. Dodajte ih pojedinačno ili uvezite iz CSV fajla.</p>
+  <p v-else-if="!prikazani.length" class="prazno">Nema zaposlenih koji odgovaraju pretrazi.</p>
+  <table v-else class="table">
     <thead>
       <tr>
         <th>Ime i prezime</th>
         <th>Email</th>
         <th>Status</th>
-        <th>Opcije</th>
+        <th><span class="sr-only">Opcije</span></th>
       </tr>
     </thead>
     <tbody>
-      <tr v-for="z in zaposleni" :key="z.id">
-        <td>{{ z.name }}</td>
-        <td>{{ z.email }}</td>
-        <td>{{ !z.aktivan ? 'Deaktiviran' : z.ceka_prvu_prijavu ? 'Privremena šifra' : 'Aktivan' }}</td>
-        <td>
+      <tr v-for="z in prikazani" :key="z.id">
+        <td class="table-naslov">{{ z.name }}</td>
+        <td class="table-ceo-red">{{ z.email }}</td>
+        <td><StatusOznaka :naziv="!z.aktivan ? 'Deaktiviran' : z.ceka_prvu_prijavu ? 'Privremena šifra' : 'Aktivan'" /></td>
+        <td class="akcije-celija">
           <div class="akcije">
             <template v-if="z.aktivan">
-              <button class="dugme" :disabled="processing" @click="resetujLozinku(z)">Nova šifra</button>
-              <button class="dugme" :disabled="processing" @click="deaktivirajNalog(z)">Deaktiviraj</button>
+              <button type="button" class="dugme" :disabled="processing" @click="resetujLozinku(z)">Nova šifra</button>
+              <button type="button" class="dugme dugme-opasno" :disabled="processing" @click="deaktivirajNalog(z)">Deaktiviraj</button>
             </template>
-            <button v-else class="dugme" :disabled="processing" @click="posalji(aktiviraj(z.id))">Aktiviraj</button>
+            <button v-else type="button" class="dugme" :disabled="processing" @click="posalji(aktiviraj(z.id))">Aktiviraj</button>
           </div>
         </td>
       </tr>
     </tbody>
   </table>
-  <p v-else>Još uvek nema zaposlenih. Dodajte ih pojedinačno ili uvezite iz CSV fajla.</p>
 
   <Modal :show="showForma" @close="showForma = false">
     <h2 class="section-heading">Novi zaposleni</h2>
     <form @submit.prevent="sacuvaj">
-      <div v-for="[polje, naziv, tip] in [['ime', 'Ime', 'text'], ['prezime', 'Prezime', 'text'], ['email', 'Email', 'email']]" :key="polje" class="razdvoj">
-        <label :for="`zaposleni-${polje}`">{{ naziv }}</label><br>
+      <div v-for="[polje, naziv, tip] in [['ime', 'Ime', 'text'], ['prezime', 'Prezime', 'text'], ['email', 'Email', 'email']]" :key="polje" class="polje">
+        <label :for="`zaposleni-${polje}`">{{ naziv }}</label>
         <input :id="`zaposleni-${polje}`" v-model="form[polje]" :type="tip" required />
         <div v-if="errors[polje]" class="greska">{{ errors[polje] }}</div>
       </div>
       <div class="akcije">
-        <button type="submit" class="dugme" :disabled="processing">Napravi nalog</button>
+        <button type="submit" class="dugme dugme-glavno" :disabled="processing">Napravi nalog</button>
         <button type="button" class="dugme" @click="showForma = false">Otkaži</button>
       </div>
     </form>
@@ -182,7 +196,7 @@ function preuzmiSablon() {
         <div v-if="errors.fajl" class="greska">{{ errors.fajl }}</div>
       </div>
       <div class="akcije">
-        <button type="submit" class="dugme" :disabled="processing || !fajl">Pregledaj</button>
+        <button type="submit" class="dugme dugme-glavno" :disabled="processing || !fajl">Pregledaj</button>
         <button type="button" class="dugme" @click="preuzmiSablon">Preuzmi šablon</button>
       </div>
     </form>
@@ -199,7 +213,7 @@ function preuzmiSablon() {
           </thead>
           <tbody>
             <tr v-for="r in pregled" :key="r.red">
-              <td>{{ r.red }}</td>
+              <td data-oznaka="Red">{{ r.red }}</td>
               <td>{{ r.ime }} {{ r.prezime }}</td>
               <td>{{ r.email }}</td>
               <td :class="{ greska: r.greska }">{{ r.greska ?? 'U redu' }}</td>
@@ -209,8 +223,8 @@ function preuzmiSablon() {
       </div>
       <p v-if="Object.keys(errors).length" class="greska razdvoj">Uvoz nije uspeo. Učitajte fajl ponovo.</p>
       <div class="akcije">
-        <button class="dugme" :disabled="processing || !ispravni.length" @click="potvrdiUvoz">Napravi naloge ({{ ispravni.length }})</button>
-        <button class="dugme" @click="otvoriUvoz">Drugi fajl</button>
+        <button type="button" class="dugme dugme-glavno" :disabled="processing || !ispravni.length" @click="potvrdiUvoz">Napravi naloge ({{ ispravni.length }})</button>
+        <button type="button" class="dugme" @click="otvoriUvoz">Drugi fajl</button>
       </div>
     </template>
   </Modal>
@@ -235,8 +249,8 @@ function preuzmiSablon() {
       </table>
     </div>
     <div class="akcije">
-      <button class="dugme" @click="preuzmiSifre">Preuzmi CSV</button>
-      <button class="dugme" @click="zatvoriSifre">Zatvori</button>
+      <button type="button" class="dugme dugme-glavno" @click="preuzmiSifre">Preuzmi CSV</button>
+      <button type="button" class="dugme" @click="zatvoriSifre">Zatvori</button>
     </div>
   </Modal>
 </template>

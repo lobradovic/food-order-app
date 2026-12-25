@@ -14,24 +14,24 @@ import PasskeyVerify from '@/components/PasskeyVerify.vue';
 
 defineOptions({
     layout: {
-        title: 'Confirm password',
+        title: 'Potvrdite lozinku',
         description:
-            'This is a secure area of the application. Please confirm your password before continuing.',
+            'Unesite lozinku da biste nastavili.',
     },
 });
 </script>
 
 <template>
-    <Head title="Confirm password" />
+    <Head title="Potvrdite lozinku" />
 
     <PasskeyVerify
         :routes="{
             options: confirmOptions(),
             submit: confirmStore(),
         }"
-        label="Confirm with passkey"
-        loading-label="Confirming..."
-        separator="Or confirm with password"
+        label="Potvrdi pristupnim ključem"
+        loading-label="Potvrđivanje..."
+        separator="Ili potvrdite lozinkom"
     />
 
     <Form
@@ -39,9 +39,9 @@ defineOptions({
         reset-on-success
         v-slot="{ errors, processing }"
     >
-        <div class="space-y-6">
-            <div class="grid gap-2">
-                <Label htmlFor="password">Password</Label>
+        <div class="space-y-6 login-fields">
+            <div class="grid gap-2 login-field">
+                <Label htmlFor="password">Lozinka</Label>
                 <PasswordInput
                     id="password"
                     name="password"
@@ -61,7 +61,7 @@ defineOptions({
                     data-test="confirm-password-button"
                 >
                     <Spinner v-if="processing" />
-                    Confirm password
+                    Potvrdi
                 </Button>
             </div>
         </div>
