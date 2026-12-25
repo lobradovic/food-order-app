@@ -28,6 +28,13 @@ class CreateNewUser implements CreatesNewUsers
     {
         $jePravnoLice = ($input['tip_naloga'] ?? null) === 'pravno';
 
+        // Brojevi se često kopiraju sa razmacima ili prefiksom RS.
+        foreach (['firma_pib', 'firma_maticni_broj'] as $polje) {
+            if (is_string($input[$polje] ?? null)) {
+                $input[$polje] = preg_replace('/^RS|[\s.\-]+/iu', '', trim($input[$polje]));
+            }
+        }
+
         Validator::make($input, [
             'tip_naloga' => ['nullable', Rule::in(['fizicko', 'pravno'])],
             ...$this->profileRules(),

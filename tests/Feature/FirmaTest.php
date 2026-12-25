@@ -53,6 +53,13 @@ test('pravno lice registracijom dobija firmu na čekanju i rolu admina firme', f
         ->and($user->firma->status)->toBe(Firma::NA_CEKANJU);
 });
 
+test('PIB i matični broj mogu da se nalepe sa razmacima i prefiksom', function () {
+    $this->post(route('register.store'), podaciZaFirmu(['firma_pib' => ' RS 100 000 008', 'firma_maticni_broj' => '12 345 678']))
+        ->assertSessionHasNoErrors();
+
+    expect(Firma::sole()->only('pib', 'maticni_broj'))->toBe(['pib' => '100000008', 'maticni_broj' => '12345678']);
+});
+
 test('fizičko lice nema firmu', function () {
     $this->post(route('register.store'), podaciZaFirmu(['tip_naloga' => 'fizicko']));
 

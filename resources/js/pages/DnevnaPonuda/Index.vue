@@ -3,6 +3,8 @@ import { ref, computed } from 'vue'
 import { router } from '@inertiajs/vue3'
 import AppLayout from '@/layouts/AppLayout.vue'
 import Modal from '@/components/Modal.vue'
+import StatusOznaka from '@/components/StatusOznaka.vue'
+import { danUNedelji, formatCena, formatDatum } from '@/lib/format'
 import { useDnevnaPonudaForm } from '@/composables/useDnevnaPonudaForm'
 import { store, update, destroy } from '@/actions/App/Http/Controllers/DnevnaPonudaController'
 
@@ -65,91 +67,87 @@ function submit() {
 }
 
 function obrisi(ponuda) {
-  if (confirm(`Obrisati ponudu za ${ponuda.datum}?`)) {
+  if (confirm(`Obrisati ponudu za ${formatDatum(ponuda.datum)}?`)) {
     router.delete(destroy(ponuda.id).url)
   }
-}
-
-function danUNedelji(datum) {
-  const dan = new Date(datum + 'T00:00:00').toLocaleDateString('sr-Latn-RS', {
-    weekday: 'long',
-  })
-
-  return dan.charAt(0).toUpperCase() + dan.slice(1)
 }
 </script>
 
 <template>
   <AppLayout title="Dnevne ponude">
-    <button class="dugme razdvoj" @click="openCreate">Nova ponuda</button>
+    <div class="akcije razdvoj">
+      <button type="button" class="dugme dugme-glavno" @click="openCreate">Nova ponuda</button>
+    </div>
 
-    <table class="table">
+    <p v-if="!ponude.length" class="prazno">Još uvek nema dnevnih ponuda.</p>
+    <table v-else class="table">
       <thead>
         <tr>
-          <th>Dan</th>
           <th>Datum</th>
           <th>Status</th>
-          <th colspan="3">Opcije</th>
+          <th><span class="sr-only">Opcije</span></th>
         </tr>
       </thead>
       <tbody>
         <tr v-for="ponuda in ponude" :key="ponuda.id">
-          <td>{{ danUNedelji(ponuda.datum) }}</td>
-          <td>{{ ponuda.datum }}</td>
-          <td>{{ ponuda.aktivna ? 'Aktivna' : 'Neaktivna' }}</td>
-          <td><button class="dugme" @click="openView(ponuda)">Pregled</button></td>
-          <td><button class="dugme" @click="openEdit(ponuda)">Izmeni</button></td>
-          <td><button class="dugme" @click="obrisi(ponuda)">Obriši</button></td>
+          <td class="table-naslov">{{ danUNedelji(ponuda.datum) }}, {{ formatDatum(ponuda.datum) }}</td>
+          <td><StatusOznaka :naziv="ponuda.aktivna ? 'Aktivna' : 'Neaktivna'" /></td>
+          <td class="akcije-celija">
+            <div class="akcije">
+              <button type="button" class="dugme" @click="openView(ponuda)">Pregled</button>
+              <button type="button" class="dugme" @click="openEdit(ponuda)">Izmeni</button>
+              <button type="button" class="dugme dugme-opasno" @click="obrisi(ponuda)">Obriši</button>
+            </div>
+          </td>
         </tr>
       </tbody>
     </table>
 
     <Modal :show="showView" @close="closeView">
-      <h2 class="section-heading">Jela za {{ viewingPonuda?.datum }}</h2>
-      <ul style="list-style: none; padding: 0;">
-        <li v-for="jelo in viewingPonuda?.jelos ?? []" :key="jelo.id" class="razdvoj" style="margin-bottom: .8em;">
-          {{ jelo.naziv_jela }} — <span class="price-cell">{{ jelo.pivot.cena }} RSD</span>
-          <span v-if="jelo.pivot.kolicina_dostupna !== null">
-            (dostupno: {{ jelo.pivot.kolicina_dostupna }})
+      <h2 class="section-heading">Jela za {{ formatDatum(viewingPonuda?.datum) }}</h2>
+      <ul class="stavke">
+        <li v-for="jelo in viewingPonuda?.jelos ?? []" :key="jelo.id">
+          <span>
+            {{ jelo.naziv_jela }}
+            <template v-if="jelo.pivot.kolicina_dostupna !== null">(dostupno: {{ jelo.pivot.kolicina_dostupna }})</template>
           </span>
+          <span class="price-cell">{{ formatCena(jelo.pivot.cena) }}</span>
         </li>
       </ul>
-      <button type="button" class="dugme" @click="closeView">Zatvori</button>
+      <div class="akcije">
+        <button type="button" class="dugme" @click="closeView">Zatvori</button>
+      </div>
     </Modal>
 
     <!-- Modal za kreiranje/izmenu -->
     <Modal :show="showModal" @close="close">
       <h2 class="section-heading">{{ editing ? 'Izmena dnevne ponude' : 'Nova dnevna ponuda' }}</h2>
 
-      <div class="razdvoj">
-        <label>Pretraga jela</label><br>
-        <input type="text" v-model="pretraga" placeholder="Naziv jela..." style="width: 100%;" />
-      </div>
       <form @submit.prevent="submit">
-        <div class="razdvoj">
-          <label>Datum</label><br>
-          <input type="date" v-model="form.datum" />
-          <div v-if="form.errors.datum" style="color:var(--maroon)">{{ form.errors.datum }}</div>
+        <div class="polje">
+          <label for="ponuda-datum">Datum</label>
+          <input id="ponuda-datum" type="date" v-model="form.datum" />
+          <p v-if="form.errors.datum" class="greska">{{ form.errors.datum }}</p>
         </div>
 
-        <div class="razdvoj">
-          <label><input type="checkbox" v-model="form.aktivna" /> Aktivna</label>
-        </div>
+        <label class="izbor razdvoj"><input type="checkbox" v-model="form.aktivna" /> Aktivna ponuda</label>
 
-        <div class="menu-picker razdvoj">
-          <div class="menuItem" v-for="jelo in filtriranaJela" :key="jelo.id">
-            <label>
-              <input type="checkbox" :checked="isSelected(jelo.id)" @change="toggleJelo(jelo, $event.target.checked)" />
-              {{ jelo.naziv_jela }} ({{ jelo.cena }} RSD)
-            </label>
-          </div>
-          <p v-if="filtriranaJela.length === 0" style="color:var(--item-text);">Nema jela koja odgovaraju pretrazi.</p>
+        <div class="polje">
+          <label for="ponuda-pretraga">Jela (izabrano: {{ form.jela.length }})</label>
+          <input id="ponuda-pretraga" type="search" v-model="pretraga" placeholder="Pretraži jela" @keydown.enter.prevent />
         </div>
-        <div v-if="form.errors.jela" style="color:var(--maroon)">{{ form.errors.jela }}</div>
-        <div v-if="form.errors.jela" style="color:var(--maroon)">{{ form.errors.jela }}</div>
+        <p v-if="filtriranaJela.length === 0" class="prazno razdvoj">Nema jela koja odgovaraju pretrazi.</p>
+        <div v-else class="menu-picker">
+          <label v-for="jelo in filtriranaJela" :key="jelo.id" class="izbor">
+            <input type="checkbox" :checked="isSelected(jelo.id)" @change="toggleJelo(jelo, $event.target.checked)" />
+            <span>{{ jelo.naziv_jela }}</span>
+            <span class="price-cell">{{ formatCena(jelo.cena) }}</span>
+          </label>
+        </div>
+        <p v-if="form.errors.jela" class="greska razdvoj">{{ form.errors.jela }}</p>
 
-        <div style="display:flex; gap:1em; margin-top:1em;">
-          <button type="submit" class="dugme" :disabled="form.processing">Sačuvaj</button>
+        <div class="akcije">
+          <button type="submit" class="dugme dugme-glavno" :disabled="form.processing">Sačuvaj</button>
           <button type="button" class="dugme" @click="close">Otkaži</button>
         </div>
       </form>

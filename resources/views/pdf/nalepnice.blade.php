@@ -14,13 +14,13 @@
             height: 29.7mm;
             text-align: center;
             vertical-align: middle;
-            font-family: Arial, sans-serif;
-            font-size: 10pt;
+            font-family: 'DejaVu Sans', sans-serif;
+            font-size: 8.5pt;
             padding: 0;
         }
-        .naslov { font-weight: bold; font-size: 11pt; }
+        .naslov { font-weight: bold; font-size: 9.5pt; }
         .jelo { font-weight: bold; }
-        .napomena { font-size: 8pt; }
+        .napomena { font-size: 7pt; }
     </style>
 </head>
 <body>

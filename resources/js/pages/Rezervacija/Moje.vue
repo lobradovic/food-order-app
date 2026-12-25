@@ -1,6 +1,9 @@
 <script setup>
 import { ref } from 'vue'
+import { Link } from '@inertiajs/vue3'
 import Modal from '@/components/Modal.vue'
+import StatusOznaka from '@/components/StatusOznaka.vue'
+import { formatCena, formatDatum } from '@/lib/format'
 import { nazivTermina } from '@/lib/termin'
 
 defineProps({ rezervacije: Array, title: String })
@@ -22,47 +25,57 @@ function ukupno(rezervacija) {
 }
 </script>
 
+
 <template>
-  <table class="table">
+  <div v-if="rezervacije.length === 0" class="prazno">
+    <p>Još uvek nemaš porudžbina.</p>
+    <Link href="/" class="dugme dugme-glavno">Pogledaj meni</Link>
+  </div>
+  <table v-else class="table">
     <thead>
       <tr>
         <th>Datum</th>
         <th>Termin</th>
         <th>Ukupno</th>
         <th>Status</th>
-        <th></th>
+        <th><span class="sr-only">Opcije</span></th>
       </tr>
     </thead>
     <tbody>
       <tr v-for="r in rezervacije" :key="r.id">
-        <td>{{ r.datum }}</td>
-        <td>{{ nazivTermina(r.termin) }}</td>
-        <td class="price-cell">{{ ukupno(r) }} RSD</td>
-        <td>{{ r.status?.naziv_statusa }}</td>
-        <td><button class="dugme" @click="otvoriDetalje(r)">Detalji</button></td>
+        <td class="table-naslov">{{ formatDatum(r.datum) }}</td>
+        <td data-oznaka="Termin">{{ nazivTermina(r.termin) }}</td>
+        <td class="price-cell">{{ formatCena(ukupno(r)) }}</td>
+        <td><StatusOznaka :naziv="r.status?.naziv_statusa" /></td>
+        <td class="akcije-celija">
+          <div class="akcije"><button type="button" class="dugme" @click="otvoriDetalje(r)">Detalji</button></div>
+        </td>
       </tr>
     </tbody>
   </table>
 
-  <p v-if="rezervacije.length === 0">Još uvek nemaš porudžbina.</p>
-
   <Modal :show="showDetalji" @close="zatvoriDetalje">
-    <h2 class="section-heading">Porudžbina — {{ viewing?.datum }}, {{ nazivTermina(viewing?.termin) }}</h2>
+    <h2 class="section-heading">Porudžbina, {{ formatDatum(viewing?.datum) }}</h2>
 
-    <p><strong>Adresa:</strong> {{ viewing?.adresa }}</p>
-    <p v-if="viewing?.napomena"><strong>Napomena:</strong> {{ viewing.napomena }}</p>
-    <p><strong>Status:</strong> {{ viewing?.status?.naziv_statusa }}</p>
+    <dl class="podaci">
+      <dt>Termin</dt><dd>{{ nazivTermina(viewing?.termin) }}</dd>
+      <dt>Adresa</dt><dd>{{ viewing?.adresa }}</dd>
+      <template v-if="viewing?.napomena"><dt>Napomena</dt><dd>{{ viewing.napomena }}</dd></template>
+      <dt>Status</dt><dd><StatusOznaka :naziv="viewing?.status?.naziv_statusa" /></dd>
+    </dl>
 
-    <h3 style="margin-top: 1em;">Stavke</h3>
-    <ul style="list-style: none; padding: 0;">
-      <li v-for="s in viewing?.stavkas ?? []" :key="s.id" style="margin-bottom: .5em;">
-        {{ s.jelo?.naziv_jela }} × {{ s.kolicina }} —
-        <span class="price-cell">{{ s.trenutna_cena * s.kolicina }} RSD</span>
+    <h3 class="podnaslov">Stavke</h3>
+    <ul class="stavke">
+      <li v-for="s in viewing?.stavkas ?? []" :key="s.id">
+        <span>{{ s.jelo?.naziv_jela }} × {{ s.kolicina }}</span>
+        <span class="price-cell">{{ formatCena(s.trenutna_cena * s.kolicina) }}</span>
       </li>
     </ul>
 
-    <p class="razdvoj"><strong>Ukupno: <span class="price-cell">{{ viewing ? ukupno(viewing) : 0 }} RSD</span></strong></p>
+    <p class="ukupno"><span>Ukupno</span> <span class="price-cell">{{ formatCena(viewing ? ukupno(viewing) : 0) }}</span></p>
 
-    <button type="button" class="dugme" @click="zatvoriDetalje">Zatvori</button>
+    <div class="akcije">
+      <button type="button" class="dugme" @click="zatvoriDetalje">Zatvori</button>
+    </div>
   </Modal>
 </template>

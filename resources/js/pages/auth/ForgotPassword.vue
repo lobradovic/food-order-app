@@ -11,8 +11,8 @@ import { email } from '@/routes/password';
 
 defineOptions({
     layout: {
-        title: 'Forgot password',
-        description: 'Enter your email to receive a password reset link',
+        title: 'Zaboravljena lozinka',
+        description: 'Unesite e-mail adresu i poslaćemo vam link za novu lozinku',
     },
 });
 
@@ -22,19 +22,19 @@ defineProps<{
 </script>
 
 <template>
-    <Head title="Forgot password" />
+    <Head title="Zaboravljena lozinka" />
 
     <div
         v-if="status"
-        class="mb-4 text-center text-sm font-medium text-green-600"
+        class="mb-4 text-center text-sm font-medium text-green-600 login-status"
     >
         {{ status }}
     </div>
 
     <div class="space-y-6">
-        <Form v-bind="email.form()" v-slot="{ errors, processing }">
-            <div class="grid gap-2">
-                <Label for="email">Email address</Label>
+        <Form v-bind="email.form()" v-slot="{ errors, processing }" class="login-fields">
+            <div class="grid gap-2 login-field">
+                <Label for="email">E-mail adresa</Label>
                 <Input
                     id="email"
                     type="email"
@@ -53,14 +53,14 @@ defineProps<{
                     data-test="email-password-reset-link-button"
                 >
                     <Spinner v-if="processing" />
-                    Email password reset link
+                    Pošalji link
                 </Button>
             </div>
         </Form>
 
-        <div class="text-muted-foreground space-x-1 text-center text-sm">
-            <span>Or, return to</span>
-            <TextLink :href="login()">log in</TextLink>
+        <div class="text-muted-foreground space-x-1 text-center text-sm login-register">
+            <span>Nazad na</span>
+            <TextLink :href="login()">prijavu</TextLink>
         </div>
     </div>
 </template>
