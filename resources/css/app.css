@@ -467,6 +467,7 @@ a {
 .dugme[aria-pressed='true'] {
     background: var(--signature);
     border-color: var(--signature);
+    color:var(--white);
 }
 
 .dugme-glavno:hover:not(:disabled) {
